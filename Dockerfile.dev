@@ -1,7 +1,7 @@
 # Dev image: Go toolchain + pinned golangci-lint. Used by the Makefile.
 FROM golangci/golangci-lint:v2.16.0 AS lint
 
-FROM golang:1.25.14
+FROM golang:1.27.5
 COPY --from=lint /usr/bin/golangci-lint /usr/local/bin/golangci-lint
 ENV GOTOOLCHAIN=local
 WORKDIR /src
