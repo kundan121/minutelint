@@ -72,10 +72,16 @@ func Find(path string) ([]string, error) {
 	if isWorkflowsDir(path) {
 		return listYAML(path, false)
 	}
-	if isDir(filepath.Join(path, ".git")) || isDir(filepath.Join(path, ".github")) {
+	// .git is a file in worktrees and submodules, so only check it exists.
+	if exists(filepath.Join(path, ".git")) || isDir(filepath.Join(path, ".github")) {
 		return nil, nil
 	}
 	return listYAML(path, true)
+}
+
+func exists(p string) bool {
+	_, err := os.Stat(p)
+	return err == nil
 }
 
 func isDir(p string) bool {
@@ -121,6 +127,7 @@ func listYAML(dir string, sniff bool) ([]string, error) {
 	sort.Strings(out)
 	return out, nil
 }
+
 func isWorkflowName(name string) bool {
 	ext := strings.ToLower(filepath.Ext(name))
 	return ext == ".yml" || ext == ".yaml"

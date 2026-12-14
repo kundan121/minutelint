@@ -299,7 +299,8 @@ const tinyWorkflow = "on: push\njobs:\n  a:\n    runs-on: ubuntu-latest\n    ste
 
 // A repo root without .github/workflows must not pick up its other YAML.
 func TestFindRepoRootWithoutWorkflows(t *testing.T) {
-	for _, marker := range []string{".git/HEAD", ".github/dependabot.yml"} {
+	// .git as a file is how worktrees and submodules look.
+	for _, marker := range []string{".git/HEAD", ".git", ".github/dependabot.yml"} {
 		dir := t.TempDir()
 		writeFiles(t, dir, map[string]string{
 			marker:               "x",
