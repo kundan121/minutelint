@@ -75,12 +75,13 @@ func CheckFile(f *load.File, cfg *config.Config) []rules.Finding {
 		return out
 	}
 	ign := parseIgnores(f)
+	settings := cfg.RuleSettings()
 	var out []rules.Finding
 	for _, r := range rules.All() {
 		if cfg.Disabled(r.ID()) || ign.file[r.ID()] || ign.fileAll {
 			continue
 		}
-		for _, fd := range r.Check(f) {
+		for _, fd := range r.Check(f, settings) {
 			if ign.covers(fd) {
 				continue
 			}

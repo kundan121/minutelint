@@ -27,6 +27,8 @@ type Config struct {
 	Severity map[string]string `yaml:"severity"`
 	// Ignore lists glob patterns (with **) of workflow files to skip.
 	Ignore []string `yaml:"ignore"`
+	// Settings tunes rule thresholds. Unset fields keep their defaults.
+	Settings SettingsConfig `yaml:"settings"`
 
 	dir      string
 	disabled map[string]bool
@@ -102,6 +104,15 @@ func (c *Config) init() error {
 		}
 		c.severity[r.ID()] = s
 	}
+	for name, v := range map[string]*int{
+		"matrix-max-jobs":       c.Settings.MatrixMaxJobs,
+		"max-timeout-minutes":   c.Settings.MaxTimeoutMinutes,
+		"schedule-min-interval": c.Settings.ScheduleMinInterval,
+	} {
+		if v != nil && *v < 1 {
+			return fmt.Errorf("settings.%s: must be at least 1, got %d", name, *v)
+		}
+	}
 	for _, p := range c.Ignore {
 		if !doublestar.ValidatePattern(filepath.ToSlash(p)) {
 			return fmt.Errorf("ignore: bad pattern %q", p)
@@ -151,4 +162,30 @@ func (c *Config) Ignored(path string) bool {
 		}
 	}
 	return false
+}
+
+// SettingsConfig is the settings: block. Pointers tell "unset" from 0.
+type SettingsConfig struct {
+	MatrixMaxJobs       *int `yaml:"matrix-max-jobs"`
+	MaxTimeoutMinutes   *int `yaml:"max-timeout-minutes"`
+	ScheduleMinInterval *int `yaml:"schedule-min-interval"`
+}
+
+// RuleSettings returns the rule thresholds: defaults overlaid with the
+// config's settings.
+func (c *Config) RuleSettings() rules.Settings {
+	s := rules.DefaultSettings()
+	if c == nil {
+		return s
+	}
+	if v := c.Settings.MatrixMaxJobs; v != nil {
+		s.MatrixMaxJobs = *v
+	}
+	if v := c.Settings.MaxTimeoutMinutes; v != nil {
+		s.MaxTimeoutMinutes = *v
+	}
+	if v := c.Settings.ScheduleMinInterval; v != nil {
+		s.ScheduleMinInterval = *v
+	}
+	return s
 }

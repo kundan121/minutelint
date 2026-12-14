@@ -29,9 +29,9 @@ func runCases(t *testing.T, r Rule, cases []ruleCase) {
 				t.Fatalf("fixture doesn't parse: %s at %d:%d", f.Errors[0].Message, f.Errors[0].Line, f.Errors[0].Column)
 			}
 			got := []string{}
-			for _, fd := range r.Check(f) {
+			for _, fd := range r.Check(f, DefaultSettings()) {
 				got = append(got, fmt.Sprintf("%d:%d", fd.Line, fd.Col))
-				if fd.RuleID != r.ID() || fd.RuleName != r.Name() || fd.Severity != r.DefaultSeverity() {
+				if fd.RuleID != r.ID() || fd.RuleName != r.Name() || fd.Severity > r.DefaultSeverity() || fd.Severity == SeverityNone {
 					t.Errorf("finding has wrong rule metadata: %+v", fd)
 				}
 				if fd.File != "wf.yml" || fd.Message == "" || fd.Why == "" {

@@ -35,9 +35,15 @@ Flags: `--format text|json`, `--fail-on error|warning|info|none` (default
 | [ML003](docs/rules/ML003.md) | duplicate-triggers | warning | `push` on all branches plus `pull_request` runs PR commits twice |
 | [ML004](docs/rules/ML004.md) | no-dependency-cache | info | setup-node/python/go/java without a dependency cache |
 | [ML005](docs/rules/ML005.md) | expensive-runner | info | macOS/Windows runner for steps that look platform-neutral |
+| [ML006](docs/rules/ML006.md) | no-path-filter | info | `push`/`pull_request` without `paths` filters in a repo with docs |
+| [ML007](docs/rules/ML007.md) | matrix-explosion | warning | matrix expands to more than 12 jobs on push/pull_request |
+| [ML008](docs/rules/ML008.md) | frequent-schedule | warning | cron more often than every 15 minutes, or no fork guard (info) |
+| [ML009](docs/rules/ML009.md) | full-history-checkout | info | `fetch-depth: 0` with nothing that needs the history |
+| [ML010](docs/rules/ML010.md) | timeout-too-high | info | `timeout-minutes` above 120 on a GitHub-hosted runner |
 
 The info rules are heuristics and can be wrong. Every rule can be turned off
 in `.minutelint.yml` or with an inline `# minutelint:ignore ML00X` comment.
+The limits used by ML007, ML008 and ML010 can be changed there too.
 See [docs/config.md](docs/config.md).
 
 ## Development

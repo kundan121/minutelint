@@ -22,12 +22,21 @@ func ids(fs []rules.Finding) string {
 	return strings.Join(out, " ")
 }
 
+// fixture returns the bad or good fixture for a rule. ML006 needs a repo
+// around the workflow, so its fixtures live in testdata/repos.
+func fixture(id, kind string) string {
+	if id == "ML006" {
+		return filepath.Join(root, "repos", "ml006-"+kind, ".github", "workflows", "ci.yml")
+	}
+	return filepath.Join(root, kind, id+".yml")
+}
+
 // Each bad fixture triggers its own rule and nothing else; each good
 // fixture triggers nothing. This keeps the fixtures honest.
 func TestFixtures(t *testing.T) {
 	for _, r := range rules.All() {
 		t.Run(r.ID(), func(t *testing.T) {
-			bad, err := load.ReadFile(filepath.Join(root, "bad", r.ID()+".yml"))
+			bad, err := load.ReadFile(fixture(r.ID(), "bad"))
 			if err != nil {
 				t.Fatal(err)
 			}
@@ -41,7 +50,7 @@ func TestFixtures(t *testing.T) {
 				}
 			}
 
-			good, err := load.ReadFile(filepath.Join(root, "good", r.ID()+".yml"))
+			good, err := load.ReadFile(fixture(r.ID(), "good"))
 			if err != nil {
 				t.Fatal(err)
 			}
@@ -57,10 +66,10 @@ func TestRun(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if len(res.Files) != 5 {
-		t.Errorf("files = %v, want 5 (the repeated path counted once)", res.Files)
+	if len(res.Files) != 9 {
+		t.Errorf("files = %v, want 9 (the repeated path counted once)", res.Files)
 	}
-	want := "ML001@7:3 ML002@4:3 ML003@4:3 ML004@12:15 ML005@8:14"
+	want := "ML001@7:3 ML002@4:3 ML003@4:3 ML004@12:15 ML005@8:14 ML007@11:7 ML008@5:13 ML009@13:24 ML010@9:22"
 	if got := ids(res.Findings); got != want {
 		t.Errorf("findings = %s\nwant       %s", got, want)
 	}
@@ -71,10 +80,16 @@ func TestRun(t *testing.T) {
 }
 
 func TestRunWithConfig(t *testing.T) {
+	// The settings are raised just past each bad fixture, so ML007, ML008
+	// and ML010 go quiet. That checks settings reach the rules.
 	cfg, err := config.Parse([]byte(`
-disable: [ML005]
+disable: [ML005, ML009]
 severity: {ML001: error}
 ignore: ["**/ML003.yml"]
+settings:
+  matrix-max-jobs: 16
+  schedule-min-interval: 5
+  max-timeout-minutes: 300
 `))
 	if err != nil {
 		t.Fatal(err)
@@ -89,8 +104,8 @@ ignore: ["**/ML003.yml"]
 	if res.Findings[0].Severity != rules.SeverityError {
 		t.Errorf("ML001 severity = %v, want error", res.Findings[0].Severity)
 	}
-	if len(res.Files) != 4 {
-		t.Errorf("files = %v, want 4", res.Files)
+	if len(res.Files) != 8 {
+		t.Errorf("files = %v, want 8", res.Files)
 	}
 }
 

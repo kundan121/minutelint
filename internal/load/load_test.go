@@ -356,3 +356,21 @@ func TestLine(t *testing.T) {
 		}
 	}
 }
+
+func TestRepoRoot(t *testing.T) {
+	for path, want := range map[string]string{
+		filepath.Join(".github", "workflows", "ci.yml"):           ".",
+		filepath.Join("repo", ".github", "workflows", "ci.yml"):   "repo",
+		filepath.Join("a", "b", ".github", "workflows", "x.yaml"): filepath.Join("a", "b"),
+	} {
+		got, ok := Parse(path, nil).RepoRoot()
+		if !ok || got != want {
+			t.Errorf("RepoRoot(%s) = %q, %v; want %q", path, got, ok, want)
+		}
+	}
+	for _, path := range []string{"ci.yml", filepath.Join("testdata", "bad", "x.yml"), filepath.Join("workflows", "x.yml")} {
+		if got, ok := Parse(path, nil).RepoRoot(); ok {
+			t.Errorf("RepoRoot(%s) = %q, want none", path, got)
+		}
+	}
+}

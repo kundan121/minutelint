@@ -19,6 +19,12 @@ severity:
 # given on the command line and relative to the config file.
 ignore:
   - .github/workflows/legacy-*.yml
+
+# Thresholds. These are the defaults.
+settings:
+  matrix-max-jobs: 12        # ML007
+  schedule-min-interval: 15  # ML008, minutes
+  max-timeout-minutes: 120   # ML010
 ```
 
 Unknown keys and unknown rule IDs are errors (exit code 2), so a typo doesn't

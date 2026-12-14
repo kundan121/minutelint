@@ -135,7 +135,7 @@ func paidLabel(r *actionlint.Runner) *actionlint.String {
 	return found
 }
 
-func (r *expensiveRunnerRule) Check(f *load.File) []Finding {
+func (r *expensiveRunnerRule) Check(f *load.File, _ Settings) []Finding {
 	var out []Finding
 	for _, j := range jobs(f.Workflow) {
 		label := paidLabel(j.RunsOn)

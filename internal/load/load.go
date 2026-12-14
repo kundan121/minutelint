@@ -48,6 +48,17 @@ func (f *File) Line(n int) string {
 	return lines[n-1]
 }
 
+// RepoRoot returns the repository root for a file inside .github/workflows.
+// For files anywhere else it returns false: rules that need to look at the
+// repo (ML006) then stay quiet.
+func (f *File) RepoRoot() (string, bool) {
+	dir := filepath.Dir(f.Path)
+	if !isWorkflowsDir(dir) {
+		return "", false
+	}
+	return filepath.Dir(filepath.Dir(dir)), true
+}
+
 // Find returns workflow files for a path given on the command line.
 //
 //   - a file is returned as is

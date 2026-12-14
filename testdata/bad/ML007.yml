@@ -1,0 +1,15 @@
+# ML007: a 4 x 4 matrix (16 jobs) on every push to main.
+name: ml007-bad
+on:
+  push:
+    branches: [main]
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    strategy:
+      matrix:
+        python: ['3.10', '3.11', '3.12', '3.13']
+        db: [sqlite, postgres, mysql, mariadb]
+    steps:
+      - run: make test

@@ -36,7 +36,7 @@ func pushRunsOnAllBranches(p *actionlint.WebhookEvent) bool {
 	return p.Tags == nil && p.TagsIgnore == nil
 }
 
-func (r *duplicateTriggersRule) Check(f *load.File) []Finding {
+func (r *duplicateTriggersRule) Check(f *load.File, _ Settings) []Finding {
 	w := f.Workflow
 	push := webhook(w, "push")
 	pr := webhook(w, "pull_request", "pull_request_target")

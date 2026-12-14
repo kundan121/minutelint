@@ -1,0 +1,12 @@
+# ML008: a cron every 5 minutes. It has the fork guard, so only the frequency is reported.
+name: ml008-bad
+on:
+  schedule:
+    - cron: '*/5 * * * *'
+jobs:
+  poll:
+    if: github.repository == 'octo-org/example'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - run: ./scripts/poll.sh
