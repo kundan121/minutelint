@@ -2,14 +2,40 @@
 package main
 
 import (
+	"errors"
 	"flag"
 	"fmt"
 	"io"
 	"os"
+	"slices"
+	"strings"
+
+	"github.com/kundan121/minutelint/internal/config"
+	"github.com/kundan121/minutelint/internal/lint"
+	"github.com/kundan121/minutelint/internal/report"
+	"github.com/kundan121/minutelint/internal/rules"
 )
 
 // version is set at build time with -ldflags "-X main.version=...".
 var version = "dev"
+
+// Exit codes.
+const (
+	exitClean    = 0
+	exitFindings = 1
+	exitUsage    = 2
+)
+
+const usage = `Usage: minutelint [flags] [path ...]
+
+Checks GitHub Actions workflows for wasted minutes. A path can be a repo
+(its .github/workflows is used), a directory of workflow files, or a file.
+The default path is the current directory.
+
+Exit codes: 0 no findings at or above --fail-on, 1 findings, 2 usage error.
+
+Flags:
+`
 
 func main() {
 	os.Exit(run(os.Args[1:], os.Stdout, os.Stderr))
@@ -18,14 +44,134 @@ func main() {
 func run(args []string, stdout, stderr io.Writer) int {
 	fs := flag.NewFlagSet("minutelint", flag.ContinueOnError)
 	fs.SetOutput(stderr)
-	showVersion := fs.Bool("version", false, "print version and exit")
-	if err := fs.Parse(args); err != nil {
-		return 2
+	fs.Usage = func() {
+		fmt.Fprint(stderr, usage)
+		fs.PrintDefaults()
+	}
+	format := fs.String("format", "text", "output format: "+strings.Join(report.Formats, ", "))
+	failOn := fs.String("fail-on", "warning", "exit 1 on findings at or above this severity: error, warning, info or none")
+	cfgPath := fs.String("config", "", "config file (default: .minutelint.yml in the target directory, then the current directory)")
+	colorMode := fs.String("color", "auto", "colour text output: auto, always or never")
+	showVersion := fs.Bool("version", false, "print the version and exit")
+	listRules := fs.Bool("list-rules", false, "list rules and exit")
+
+	paths, err := parseInterspersed(fs, args)
+	if err != nil {
+		if errors.Is(err, flag.ErrHelp) {
+			return exitClean
+		}
+		return exitUsage
 	}
 	if *showVersion {
 		fmt.Fprintf(stdout, "minutelint %s\n", version)
-		return 0
+		return exitClean
 	}
-	fmt.Fprintln(stderr, "minutelint: no checks yet, this is a scaffold")
-	return 0
+	if *listRules {
+		for _, r := range rules.All() {
+			fmt.Fprintf(stdout, "%s  %-22s %-8s %s\n", r.ID(), r.Name(), r.DefaultSeverity(), r.Summary())
+		}
+		return exitClean
+	}
+
+	if !slices.Contains(report.Formats, *format) {
+		return usageError(stderr, "unknown --format %q (want %s)", *format, strings.Join(report.Formats, ", "))
+	}
+	threshold, err := rules.ParseSeverity(*failOn)
+	if err != nil {
+		return usageError(stderr, "--fail-on: %v", err)
+	}
+	color, err := useColor(*colorMode, stdout)
+	if err != nil {
+		return usageError(stderr, "%v", err)
+	}
+	if len(paths) == 0 {
+		paths = []string{"."}
+	}
+	cfg, err := loadConfig(*cfgPath, paths)
+	if err != nil {
+		return usageError(stderr, "config: %v", err)
+	}
+
+	res, err := lint.Run(paths, cfg)
+	if err != nil {
+		return usageError(stderr, "%v", err)
+	}
+	if len(res.Files) == 0 {
+		fmt.Fprintf(stderr, "minutelint: no workflow files found in %s\n", strings.Join(paths, ", "))
+	}
+	if err := report.Write(stdout, *format, res, color); err != nil {
+		fmt.Fprintf(stderr, "minutelint: %v\n", err)
+		return exitUsage
+	}
+
+	if threshold != rules.SeverityNone {
+		for _, f := range res.Findings {
+			if f.Severity >= threshold {
+				return exitFindings
+			}
+		}
+	}
+	return exitClean
+}
+
+func usageError(stderr io.Writer, format string, args ...any) int {
+	fmt.Fprintf(stderr, "minutelint: "+format+"\n", args...)
+	return exitUsage
+}
+
+// parseInterspersed lets flags come after paths: minutelint . --format json.
+func parseInterspersed(fs *flag.FlagSet, args []string) ([]string, error) {
+	var paths []string
+	for {
+		if err := fs.Parse(args); err != nil {
+			return nil, err
+		}
+		args = fs.Args()
+		if len(args) == 0 {
+			return paths, nil
+		}
+		paths = append(paths, args[0])
+		args = args[1:]
+	}
+}
+
+func useColor(mode string, stdout io.Writer) (bool, error) {
+	switch mode {
+	case "always":
+		return true, nil
+	case "never":
+		return false, nil
+	case "auto":
+		if os.Getenv("NO_COLOR") != "" {
+			return false, nil
+		}
+		f, ok := stdout.(*os.File)
+		if !ok {
+			return false, nil
+		}
+		st, err := f.Stat()
+		return err == nil && st.Mode()&os.ModeCharDevice != 0, nil
+	}
+	return false, fmt.Errorf("unknown --color %q (want auto, always or never)", mode)
+}
+
+// loadConfig uses --config if given, else looks in the target directory
+// (when there is exactly one) and then the current directory.
+func loadConfig(explicit string, paths []string) (*config.Config, error) {
+	if explicit != "" {
+		return config.Load(explicit)
+	}
+	var dirs []string
+	if len(paths) == 1 {
+		if st, err := os.Stat(paths[0]); err == nil && st.IsDir() {
+			dirs = append(dirs, paths[0])
+		}
+	}
+	dirs = append(dirs, ".")
+	for _, d := range dirs {
+		if p, ok := config.Find(d); ok {
+			return config.Load(p)
+		}
+	}
+	return &config.Config{}, nil
 }

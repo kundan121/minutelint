@@ -1,0 +1,10 @@
+# ML002: runs on pull_request without cancelling superseded runs.
+name: ml002-bad
+on:
+  pull_request:
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - run: make test

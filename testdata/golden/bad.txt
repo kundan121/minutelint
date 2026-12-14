@@ -1,0 +1,6 @@
+testdata/bad/ML001.yml:7:3: warning ML001 job "build" has no timeout-minutes, so a stuck run can bill up to 360 minutes (missing-timeout)
+testdata/bad/ML002.yml:4:3: warning ML002 workflow runs on pull_request but has no concurrency group with cancel-in-progress: true (no-concurrency-cancel)
+testdata/bad/ML003.yml:4:3: warning ML003 push runs on every branch and pull_request is also set, so commits on PR branches run twice; limit push to your default branch (duplicate-triggers)
+testdata/bad/ML004.yml:12:15: info ML004 actions/setup-node@v4 has no "cache:" input and job "test" has no actions/cache step, so dependencies are downloaded on every run (no-dependency-cache)
+testdata/bad/ML005.yml:8:14: info ML005 job "lint" runs on macos-latest but none of its steps look macOS-specific; a Linux runner costs less per minute (expensive-runner)
+5 findings in 5 files (3 warnings, 2 info)

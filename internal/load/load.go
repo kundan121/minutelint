@@ -27,11 +27,25 @@ type File struct {
 	Workflow *actionlint.Workflow
 	// Errors are parse errors reported by actionlint.
 	Errors []*actionlint.Error
+
+	lines []string
 }
 
 // Lines returns the source split into lines. Index 0 is line 1.
 func (f *File) Lines() []string {
-	return strings.Split(strings.ReplaceAll(string(f.Source), "\r\n", "\n"), "\n")
+	if f.lines == nil {
+		f.lines = strings.Split(strings.ReplaceAll(string(f.Source), "\r\n", "\n"), "\n")
+	}
+	return f.lines
+}
+
+// Line returns source line n (1-based), or "" if n is out of range.
+func (f *File) Line(n int) string {
+	lines := f.Lines()
+	if n < 1 || n > len(lines) {
+		return ""
+	}
+	return lines[n-1]
 }
 
 // Find returns workflow files for a path given on the command line.

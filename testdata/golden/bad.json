@@ -1,0 +1,71 @@
+{
+  "files": [
+    "testdata/bad/ML001.yml",
+    "testdata/bad/ML002.yml",
+    "testdata/bad/ML003.yml",
+    "testdata/bad/ML004.yml",
+    "testdata/bad/ML005.yml"
+  ],
+  "findings": [
+    {
+      "rule_id": "ML001",
+      "rule_name": "missing-timeout",
+      "severity": "warning",
+      "file": "testdata/bad/ML001.yml",
+      "line": 7,
+      "col": 3,
+      "message": "job \"build\" has no timeout-minutes, so a stuck run can bill up to 360 minutes",
+      "why": "A job without timeout-minutes can run for 6 hours before GitHub kills it. A hung test or a stuck network call bills the whole time.",
+      "fix_available": false
+    },
+    {
+      "rule_id": "ML002",
+      "rule_name": "no-concurrency-cancel",
+      "severity": "warning",
+      "file": "testdata/bad/ML002.yml",
+      "line": 4,
+      "col": 3,
+      "message": "workflow runs on pull_request but has no concurrency group with cancel-in-progress: true",
+      "why": "Without a concurrency group that has cancel-in-progress: true, every push to a PR starts a new run while the old one keeps going and keeps billing.",
+      "fix_available": false
+    },
+    {
+      "rule_id": "ML003",
+      "rule_name": "duplicate-triggers",
+      "severity": "warning",
+      "file": "testdata/bad/ML003.yml",
+      "line": 4,
+      "col": 3,
+      "message": "push runs on every branch and pull_request is also set, so commits on PR branches run twice; limit push to your default branch",
+      "why": "When push isn't limited to some branches, a commit pushed to a PR branch triggers both a push run and a pull_request run of the same code.",
+      "fix_available": false
+    },
+    {
+      "rule_id": "ML004",
+      "rule_name": "no-dependency-cache",
+      "severity": "info",
+      "file": "testdata/bad/ML004.yml",
+      "line": 12,
+      "col": 15,
+      "message": "actions/setup-node@v4 has no \"cache:\" input and job \"test\" has no actions/cache step, so dependencies are downloaded on every run",
+      "why": "Without a cache, every run downloads and installs all dependencies again. The setup actions can cache them with one input.",
+      "fix_available": false
+    },
+    {
+      "rule_id": "ML005",
+      "rule_name": "expensive-runner",
+      "severity": "info",
+      "file": "testdata/bad/ML005.yml",
+      "line": 8,
+      "col": 14,
+      "message": "job \"lint\" runs on macos-latest but none of its steps look macOS-specific; a Linux runner costs less per minute",
+      "why": "GitHub bills macOS and Windows minutes at a higher rate than Linux. If nothing in the job needs that OS, a Linux runner does the same work for less. This is a heuristic: if you run there on purpose (e.g. to test on that OS), disable it inline.",
+      "fix_available": false
+    }
+  ],
+  "summary": {
+    "errors": 0,
+    "warnings": 3,
+    "info": 2
+  }
+}

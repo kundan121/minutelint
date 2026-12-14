@@ -1,0 +1,12 @@
+# ML005: a macOS runner for steps that would run the same on Linux.
+name: ml005-bad
+on:
+  push:
+    branches: [main]
+jobs:
+  lint:
+    runs-on: macos-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v5
+      - run: npx eslint .

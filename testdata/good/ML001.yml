@@ -1,0 +1,14 @@
+# ML001: every job has a timeout; the reusable-workflow call can't set one.
+name: ml001-good
+on:
+  push:
+    branches: [main]
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - run: make build
+  deploy:
+    needs: build
+    uses: ./.github/workflows/deploy.yml

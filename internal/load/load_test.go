@@ -346,3 +346,12 @@ func TestFindWorkflowsDirDirectly(t *testing.T) {
 		t.Errorf("Find(repo) = %v, %v; want 2 files", got, err)
 	}
 }
+
+func TestLine(t *testing.T) {
+	f := Parse("x.yml", []byte("a\r\nb\nc"))
+	for n, want := range map[int]string{0: "", 1: "a", 2: "b", 3: "c", 4: ""} {
+		if got := f.Line(n); got != want {
+			t.Errorf("Line(%d) = %q, want %q", n, got, want)
+		}
+	}
+}
