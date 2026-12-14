@@ -1,0 +1,13 @@
+# ML002: a new push to the PR cancels the run that's still going.
+name: ml002-good
+on:
+  pull_request:
+concurrency:
+  group: ${{ github.workflow }}-${{ github.event.pull_request.number }}
+  cancel-in-progress: true
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - run: make test

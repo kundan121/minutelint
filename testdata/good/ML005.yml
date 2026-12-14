@@ -1,0 +1,20 @@
+# ML005: macOS is used for an Xcode build; the test matrix picks OSes on purpose.
+name: ml005-good
+on:
+  push:
+    branches: [main]
+jobs:
+  app:
+    runs-on: macos-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v5
+      - run: xcodebuild -scheme App build
+  test:
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 15
+    strategy:
+      matrix:
+        os: [ubuntu-latest, windows-latest]
+    steps:
+      - run: make test

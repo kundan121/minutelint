@@ -1,0 +1,14 @@
+# ML003: push on every branch plus pull_request runs PR commits twice.
+name: ml003-bad
+on:
+  push:
+  pull_request:
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - run: make test

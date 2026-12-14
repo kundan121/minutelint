@@ -1,0 +1,10 @@
+# ML001: the build job has no timeout-minutes.
+name: ml001-bad
+on:
+  push:
+    branches: [main]
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - run: make build
