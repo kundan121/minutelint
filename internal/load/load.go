@@ -8,6 +8,7 @@ import (
 	"io/fs"
 	"os"
 	"path/filepath"
+	"regexp"
 	"sort"
 	"strings"
 
@@ -37,7 +38,10 @@ func (f *File) Lines() []string {
 //
 //   - a file is returned as is
 //   - a directory that has .github/workflows is searched there
-//   - any other directory is searched directly (not recursively)
+//   - a repo root (it has .git or .github) without .github/workflows gives
+//     no files, so docker-compose.yml and friends aren't mistaken for workflows
+//   - any other directory is searched directly (not recursively), and only
+//     files with a top-level jobs: key are returned
 //
 // Only *.yml and *.yaml files are returned, sorted by path.
 func Find(path string) ([]string, error) {
@@ -48,11 +52,37 @@ func Find(path string) ([]string, error) {
 	if !info.IsDir() {
 		return []string{path}, nil
 	}
-	dir := path
-	wf := filepath.Join(path, ".github", "workflows")
-	if st, err := os.Stat(wf); err == nil && st.IsDir() {
-		dir = wf
+	if isDir(filepath.Join(path, ".github", "workflows")) {
+		return listYAML(filepath.Join(path, ".github", "workflows"), false)
 	}
+	if isWorkflowsDir(path) {
+		return listYAML(path, false)
+	}
+	if isDir(filepath.Join(path, ".git")) || isDir(filepath.Join(path, ".github")) {
+		return nil, nil
+	}
+	return listYAML(path, true)
+}
+
+func isDir(p string) bool {
+	st, err := os.Stat(p)
+	return err == nil && st.IsDir()
+}
+
+// isWorkflowsDir reports whether dir is itself a .github/workflows dir.
+func isWorkflowsDir(dir string) bool {
+	abs, err := filepath.Abs(dir)
+	if err != nil {
+		return false
+	}
+	return filepath.Base(abs) == "workflows" && filepath.Base(filepath.Dir(abs)) == ".github"
+}
+
+var jobsKeyRe = regexp.MustCompile(`(?m)^jobs\s*:`)
+
+// listYAML lists *.yml/*.yaml files in dir. With sniff, it keeps only files
+// that look like workflows (a top-level jobs: key).
+func listYAML(dir string, sniff bool) ([]string, error) {
 	entries, err := os.ReadDir(dir)
 	if err != nil {
 		return nil, err
@@ -62,12 +92,21 @@ func Find(path string) ([]string, error) {
 		if e.IsDir() || !isWorkflowName(e.Name()) {
 			continue
 		}
-		out = append(out, filepath.Join(dir, e.Name()))
+		p := filepath.Join(dir, e.Name())
+		if sniff {
+			b, err := os.ReadFile(p)
+			if err != nil {
+				return nil, err
+			}
+			if !jobsKeyRe.Match(b) {
+				continue
+			}
+		}
+		out = append(out, p)
 	}
 	sort.Strings(out)
 	return out, nil
 }
-
 func isWorkflowName(name string) bool {
 	ext := strings.ToLower(filepath.Ext(name))
 	return ext == ".yml" || ext == ".yaml"
