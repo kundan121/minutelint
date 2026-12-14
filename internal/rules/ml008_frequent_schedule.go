@@ -50,7 +50,8 @@ func minInterval(spec string) (time.Duration, bool) {
 
 // statusCheck matches if: conditions that let a job run after a job it
 // needs was skipped: always(), failure(), cancelled() and !cancelled().
-var statusCheck = regexp.MustCompile(`\b(always|failure|cancelled)\s*\(`)
+// Function names in expressions are case-insensitive, so Always() counts too.
+var statusCheck = regexp.MustCompile(`(?i)\b(always|failure|cancelled)\s*\(`)
 
 // guarded reports whether every job only runs in one repository. A job
 // counts as guarded if its own if: checks github.repository, or if every job

@@ -179,6 +179,7 @@ func TestML008FrequentSchedule(t *testing.T) {
 		{"needs a guarded job but runs always", needsGuarded("\t\tif: always()\n"), []string{"2:3"}},
 		{"needs a guarded job but runs when not cancelled", needsGuarded("\t\tif: ${{ !cancelled() }}\n"), []string{"2:3"}},
 		{"needs a guarded job, runs on failure", needsGuarded("\t\tif: failure()\n"), []string{"2:3"}},
+		{"needs a guarded job, Always() is case-insensitive", needsGuarded("\t\tif: Always()\n"), []string{"2:3"}},
 		{"needs a guarded job, success() is the default", needsGuarded("\t\tif: success()\n"), nil},
 		{"push only is fine", "on: push\njobs:\n\tt:\n\t\truns-on: ubuntu-latest\n\t\tsteps:\n\t\t\t- run: make\n", nil},
 	})
