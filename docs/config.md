@@ -25,6 +25,7 @@ settings:
   matrix-max-jobs: 12        # ML007
   schedule-min-interval: 15  # ML008, minutes
   max-timeout-minutes: 120   # ML010
+  fix-timeout-minutes: 30    # value minutelint fix adds for ML001
 ```
 
 Unknown keys and unknown rule IDs are errors (exit code 2), so a typo doesn't

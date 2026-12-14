@@ -1,0 +1,12 @@
+--- a/in.yml
++++ b/in.yml
+@@ -2,6 +2,9 @@
+   push:
+     branches: [main]
+   pull_request:
++concurrency:
++  group: ${{ github.workflow }}-${{ github.ref }}
++  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+ # Jobs start here.
+ jobs:
+   test:

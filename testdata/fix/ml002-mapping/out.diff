@@ -1,0 +1,10 @@
+--- a/in.yml
++++ b/in.yml
+@@ -1,6 +1,7 @@
+ on: [pull_request]
+ concurrency:
+   group: pr-${{ github.ref }}  # one per PR
++  cancel-in-progress: true
+ jobs:
+   test:
+     runs-on: ubuntu-latest

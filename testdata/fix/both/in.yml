@@ -1,0 +1,19 @@
+# Build and test.
+on:
+  pull_request:
+    paths-ignore: ['**.md']
+
+env:
+  CI: "true"
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: make
+  test:
+    needs: build
+    runs-on: ubuntu-latest
+    steps:
+      - run: make test

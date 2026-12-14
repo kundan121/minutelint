@@ -1,0 +1,11 @@
+--- a/in.yml
++++ b/in.yml
+@@ -1,5 +1,7 @@
+ on: pull_request
+-concurrency: "ci-${{ github.ref }}" # one at a time
++concurrency: # one at a time
++  group: "ci-${{ github.ref }}"
++  cancel-in-progress: true
+ jobs:
+   test:
+     runs-on: ubuntu-latest

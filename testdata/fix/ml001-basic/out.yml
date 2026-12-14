@@ -1,0 +1,34 @@
+# CI for the app.
+name: CI
+
+on:
+  push:
+    branches: [main]
+
+jobs:
+  # Unit tests.
+  test:
+    runs-on: ubuntu-latest   # cheapest runner
+    env:
+      GOFLAGS: "-mod=readonly"
+
+    timeout-minutes: 30
+    # The steps.
+    steps:
+      - uses: actions/checkout@v4
+      - run: go test ./...
+
+  lint:
+    name: 'Lint'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - run: make lint
+
+  release:
+    uses: ./.github/workflows/release.yml
+
+  docs:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps: [{run: make docs}]

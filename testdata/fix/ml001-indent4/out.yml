@@ -1,0 +1,13 @@
+on: push
+jobs:
+    build:
+        runs-on: ubuntu-latest
+        strategy:
+            matrix:
+                go: ['1.24', '1.25']
+        timeout-minutes: 30
+        steps:
+            -   uses: actions/setup-go@v5
+                with:
+                    go-version: ${{ matrix.go }}
+            -   run: go build ./...

@@ -1,0 +1,12 @@
+on: push
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - run: make
+  # minutelint:ignore ML001 runs on our own runner, which kills it after 20 minutes
+  nightly:
+    runs-on: ubuntu-latest
+    steps:
+      - run: make nightly

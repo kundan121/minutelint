@@ -20,7 +20,7 @@
       "col": 3,
       "message": "job \"build\" has no timeout-minutes, so a stuck run can bill up to 360 minutes",
       "why": "A job without timeout-minutes can run for 6 hours before GitHub kills it. A hung test or a stuck network call bills the whole time.",
-      "fix_available": false
+      "fix_available": true
     },
     {
       "rule_id": "ML002",
@@ -31,7 +31,7 @@
       "col": 3,
       "message": "workflow runs on pull_request but has no concurrency group with cancel-in-progress: true",
       "why": "Without a concurrency group that has cancel-in-progress: true, every push to a PR starts a new run while the old one keeps going and keeps billing.",
-      "fix_available": false
+      "fix_available": true
     },
     {
       "rule_id": "ML003",

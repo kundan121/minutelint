@@ -13,6 +13,8 @@ minutelint tells you what it costs.
 minutelint                      # checks ./.github/workflows
 minutelint path/to/repo
 minutelint .github/workflows/ci.yml --format json
+minutelint fix --dry-run          # shows the ML001/ML002 fixes as a diff
+minutelint fix                    # applies them
 ```
 
 ```
@@ -25,6 +27,15 @@ testdata/bad/ML002.yml:4:3: warning ML002 workflow runs on pull_request but has 
 
 Flags: `--format text|json|sarif|github`, `--fail-on error|warning|info|none`
 (default `warning`), `--config`, `--color auto|always|never`, `--list-rules`.
+
+### Autofix
+
+`minutelint fix` fixes two rules and nothing else: ML001 (adds
+`timeout-minutes: 30` to the job, configurable) and ML002 (adds a
+concurrency block that cancels superseded PR runs). It adds lines and leaves
+the rest of the file byte for byte, so comments and formatting stay as they
+were; golden tests in `testdata/fix` check that. The one exception is a
+one-line `concurrency: <group>`, which becomes a block with the same group. Use `--dry-run` to see the diff first.
 
 ### Output formats
 
