@@ -113,3 +113,32 @@ func TestFindAndLoad(t *testing.T) {
 		t.Error("expected error for a missing file")
 	}
 }
+
+func TestSettings(t *testing.T) {
+	c, err := Parse([]byte("settings:\n  matrix-max-jobs: 20\n  schedule-min-interval: 30\n"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	s := c.RuleSettings()
+	def := rules.DefaultSettings()
+	if s.MatrixMaxJobs != 20 || s.ScheduleMinInterval != 30 || s.MaxTimeoutMinutes != def.MaxTimeoutMinutes {
+		t.Errorf("settings = %+v", s)
+	}
+	c, err = Parse([]byte("settings:\n  max-timeout-minutes: 240\n"))
+	if err != nil || c.RuleSettings().MaxTimeoutMinutes != 240 {
+		t.Errorf("max-timeout-minutes: %+v, %v", c, err)
+	}
+	var nilCfg *Config
+	if nilCfg.RuleSettings() != def {
+		t.Error("nil config should give default settings")
+	}
+	for _, bad := range []string{
+		"settings:\n  matrix-max-jobs: 0\n",
+		"settings:\n  max-timeout-minutes: -5\n",
+		"settings:\n  matrix-max-job: 3\n",
+	} {
+		if _, err := Parse([]byte(bad)); err == nil {
+			t.Errorf("Parse(%q) should fail", bad)
+		}
+	}
+}

@@ -98,6 +98,10 @@ func run(args []string, stdout, stderr io.Writer) int {
 	}
 	if len(res.Files) == 0 {
 		fmt.Fprintf(stderr, "minutelint: no workflow files found in %s\n", strings.Join(paths, ", "))
+		if *format == "text" {
+			// The stderr note says it all; "no findings in 0 files" would read like a pass.
+			return exitClean
+		}
 	}
 	if err := report.Write(stdout, *format, res, color); err != nil {
 		fmt.Fprintf(stderr, "minutelint: %v\n", err)

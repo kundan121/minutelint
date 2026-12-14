@@ -4,7 +4,11 @@
     "testdata/bad/ML002.yml",
     "testdata/bad/ML003.yml",
     "testdata/bad/ML004.yml",
-    "testdata/bad/ML005.yml"
+    "testdata/bad/ML005.yml",
+    "testdata/bad/ML007.yml",
+    "testdata/bad/ML008.yml",
+    "testdata/bad/ML009.yml",
+    "testdata/bad/ML010.yml"
   ],
   "findings": [
     {
@@ -61,11 +65,55 @@
       "message": "job \"lint\" runs on macos-latest but none of its steps look macOS-specific; a Linux runner costs less per minute",
       "why": "GitHub bills macOS and Windows minutes at a higher rate than Linux. If nothing in the job needs that OS, a Linux runner does the same work for less. This is a heuristic: if you run there on purpose (e.g. to test on that OS), disable it inline.",
       "fix_available": false
+    },
+    {
+      "rule_id": "ML007",
+      "rule_name": "matrix-explosion",
+      "severity": "warning",
+      "file": "testdata/bad/ML007.yml",
+      "line": 11,
+      "col": 7,
+      "message": "matrix in job \"test\" expands to 16 jobs (limit 12), and they all run on every push or PR update",
+      "why": "Every combination is a separate job, billed separately and rounded up to a whole minute. A large matrix on every push or PR update multiplies the cost of each commit.",
+      "fix_available": false
+    },
+    {
+      "rule_id": "ML008",
+      "rule_name": "frequent-schedule",
+      "severity": "warning",
+      "file": "testdata/bad/ML008.yml",
+      "line": 5,
+      "col": 13,
+      "message": "cron \"*/5 * * * *\" runs every 5 minutes at its fastest (limit 15), up to 288 runs a day",
+      "why": "A cron every few minutes adds up to thousands of runs a month. And without an if: github.repository == 'owner/repo' guard, every fork that turns Actions on runs the schedule as well.",
+      "fix_available": false
+    },
+    {
+      "rule_id": "ML009",
+      "rule_name": "full-history-checkout",
+      "severity": "info",
+      "file": "testdata/bad/ML009.yml",
+      "line": 13,
+      "col": 24,
+      "message": "job \"test\" checks out the full history (fetch-depth: 0) but nothing in it looks like it needs tags or old commits",
+      "why": "fetch-depth: 0 clones every commit, branch and tag. On a big or old repo that's slow on every run, and most jobs only need the latest commit.",
+      "fix_available": false
+    },
+    {
+      "rule_id": "ML010",
+      "rule_name": "timeout-too-high",
+      "severity": "info",
+      "file": "testdata/bad/ML010.yml",
+      "line": 9,
+      "col": 22,
+      "message": "job \"test\" has timeout-minutes: 300, more than 120; a stuck run on a GitHub-hosted runner bills all of it",
+      "why": "A timeout is only as useful as it is tight. If a job normally takes 10 minutes, timeout-minutes: 300 still lets a hung run bill for 5 hours.",
+      "fix_available": false
     }
   ],
   "summary": {
     "errors": 0,
-    "warnings": 3,
-    "info": 2
+    "warnings": 5,
+    "info": 4
   }
 }

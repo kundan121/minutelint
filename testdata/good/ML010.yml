@@ -1,0 +1,11 @@
+# ML010: a timeout close to how long the job really takes.
+name: ml010-good
+on:
+  push:
+    branches: [main]
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - run: make test

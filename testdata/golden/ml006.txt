@@ -1,0 +1,2 @@
+testdata/repos/ml006-bad/.github/workflows/ci.yml:4:3: info ML006 push has no paths or paths-ignore filter, so docs-only changes run the whole workflow; try paths-ignore: ['**.md', 'docs/**'] (no-path-filter)
+1 finding in 1 file (1 info)

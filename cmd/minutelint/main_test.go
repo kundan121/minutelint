@@ -32,7 +32,7 @@ func TestVersion(t *testing.T) {
 
 func TestListRules(t *testing.T) {
 	code, out, _ := runCLI(t, "--list-rules")
-	if code != 0 || strings.Count(out, "\n") != 5 || !strings.Contains(out, "ML001  missing-timeout") {
+	if code != 0 || strings.Count(out, "\n") != 10 || !strings.Contains(out, "ML001  missing-timeout") {
 		t.Fatalf("code %d, out:\n%s", code, out)
 	}
 }
@@ -120,9 +120,15 @@ func TestConfigFlagAndDiscovery(t *testing.T) {
 }
 
 func TestNoWorkflows(t *testing.T) {
-	code, out, errOut := runCLI(t, t.TempDir())
-	if code != 0 || !strings.Contains(errOut, "no workflow files found") || !strings.Contains(out, "no findings in 0 files") {
+	dir := t.TempDir()
+	code, out, errOut := runCLI(t, dir)
+	if code != 0 || !strings.Contains(errOut, "no workflow files found") || out != "" {
 		t.Fatalf("exit %d, out %q, stderr %q", code, out, errOut)
+	}
+	// JSON still prints an empty report, since tools parse it.
+	code, out, _ = runCLI(t, "--format", "json", dir)
+	if code != 0 || !strings.Contains(out, `"findings": []`) {
+		t.Fatalf("json: exit %d, out %q", code, out)
 	}
 }
 
@@ -175,10 +181,12 @@ func TestEndToEnd(t *testing.T) {
 	for _, tc := range []struct {
 		golden string
 		args   []string
+		code   int
 	}{
-		{"bad.txt", []string{"testdata/bad"}},
-		{"bad.json", []string{"--format", "json", "testdata/bad"}},
-		{"good.txt", []string{"testdata/good"}},
+		{"bad.txt", []string{"testdata/bad"}, 1},
+		{"bad.json", []string{"--format", "json", "testdata/bad"}, 1},
+		{"good.txt", []string{"testdata/good"}, 0},
+		{"ml006.txt", []string{"--fail-on", "info", "testdata/repos/ml006-bad"}, 1},
 	} {
 		t.Run(tc.golden, func(t *testing.T) {
 			cmd := exec.Command(bin, tc.args...)
@@ -192,12 +200,8 @@ func TestEndToEnd(t *testing.T) {
 			} else if err != nil {
 				t.Fatal(err)
 			}
-			wantCode := 1
-			if strings.HasPrefix(tc.golden, "good") {
-				wantCode = 0
-			}
-			if code != wantCode {
-				t.Errorf("exit %d, want %d", code, wantCode)
+			if code != tc.code {
+				t.Errorf("exit %d, want %d", code, tc.code)
 			}
 
 			path := filepath.Join(repoRoot, "testdata", "golden", tc.golden)

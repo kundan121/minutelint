@@ -1,6 +1,7 @@
 name: ci
 
 on:
+  # minutelint:ignore ML006 tests read docs/rules, so docs changes need CI too
   push:
     branches: [main]
   pull_request:

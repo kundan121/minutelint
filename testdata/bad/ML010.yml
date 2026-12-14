@@ -1,0 +1,11 @@
+# ML010: a 5-hour timeout on a GitHub-hosted runner.
+name: ml010-bad
+on:
+  push:
+    branches: [main]
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    timeout-minutes: 300
+    steps:
+      - run: make test

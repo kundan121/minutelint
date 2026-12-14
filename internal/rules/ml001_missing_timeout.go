@@ -13,7 +13,7 @@ var missingTimeout = &missingTimeoutRule{meta{
 		"A hung test or a stuck network call bills the whole time.",
 }}
 
-func (r *missingTimeoutRule) Check(f *load.File) []Finding {
+func (r *missingTimeoutRule) Check(f *load.File, _ Settings) []Finding {
 	var out []Finding
 	for _, j := range jobs(f.Workflow) {
 		// Jobs that call a reusable workflow can't set timeout-minutes;

@@ -97,7 +97,7 @@ func missingCache(f *load.File, a *actionlint.ExecAction) string {
 	return ""
 }
 
-func (r *noDependencyCacheRule) Check(f *load.File) []Finding {
+func (r *noDependencyCacheRule) Check(f *load.File, _ Settings) []Finding {
 	var out []Finding
 	for _, j := range jobs(f.Workflow) {
 		if hasCacheStep(j) {

@@ -1,0 +1,14 @@
+# ML009: a full clone just to run unit tests.
+name: ml009-bad
+on:
+  push:
+    branches: [main]
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          fetch-depth: 0
+      - run: make test

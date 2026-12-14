@@ -53,7 +53,7 @@ func supersedable(w *actionlint.Workflow) *actionlint.WebhookEvent {
 	return nil
 }
 
-func (r *noConcurrencyCancelRule) Check(f *load.File) []Finding {
+func (r *noConcurrencyCancelRule) Check(f *load.File, _ Settings) []Finding {
 	w := f.Workflow
 	pr := supersedable(w)
 	if pr == nil {

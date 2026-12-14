@@ -72,7 +72,7 @@ type Rule interface {
 	// Summary is a one-line description for --list-rules and docs.
 	Summary() string
 	// Check returns findings for one parsed, error-free workflow.
-	Check(f *load.File) []Finding
+	Check(f *load.File, s Settings) []Finding
 }
 
 // meta carries the fields every rule shares.
@@ -114,6 +114,11 @@ func All() []Rule {
 		duplicateTriggers,
 		noDependencyCache,
 		expensiveRunner,
+		noPathFilter,
+		matrixExplosion,
+		frequentSchedule,
+		fullHistoryCheckout,
+		timeoutTooHigh,
 	}
 }
 
