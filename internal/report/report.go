@@ -1,4 +1,5 @@
-// Package report writes lint results as text or JSON.
+// Package report writes lint results as text, JSON, SARIF or GitHub
+// workflow commands.
 package report
 
 import (
@@ -12,17 +13,29 @@ import (
 )
 
 // Formats lists the supported --format values.
-var Formats = []string{"text", "json"}
+var Formats = []string{"text", "json", "sarif", "github"}
+
+// Options holds settings that only some formats use.
+type Options struct {
+	// Color turns on ANSI colours in text output.
+	Color bool
+	// Version is the minutelint version written into SARIF.
+	Version string
+}
 
 // Write writes res in the given format.
-func Write(w io.Writer, format string, res *lint.Result, color bool) error {
+func Write(w io.Writer, format string, res *lint.Result, opts Options) error {
 	switch format {
 	case "text":
-		return Text(w, res, color)
+		return Text(w, res, opts.Color)
 	case "json":
 		return JSON(w, res)
+	case "sarif":
+		return SARIF(w, res, opts.Version)
+	case "github":
+		return GitHub(w, res)
 	}
-	return fmt.Errorf("unknown format %q (want %s)", format, strings.Join(Formats, " or "))
+	return fmt.Errorf("unknown format %q (want %s)", format, strings.Join(Formats, ", "))
 }
 
 const (

@@ -26,3 +26,16 @@ LIABLE FOR ANY CLAIM, DAMAGES OR OTHER LIABILITY, WHETHER IN AN ACTION OF CONTRA
 TORT OR OTHERWISE, ARISING FROM, OUT OF OR IN CONNECTION WITH THE SOFTWARE OR
 THE USE OR OTHER DEALINGS IN THE SOFTWARE.
 
+---
+
+internal/report/testdata/sarif-schema-2.1.0.json is the SARIF 2.1.0 JSON
+schema (OASIS Standard incorporating Approved Errata 01), copied unmodified
+from
+https://docs.oasis-open.org/sarif/sarif/v2.1.0/errata01/os/schemas/sarif-schema-2.1.0.json
+(sha256 c3b4bb2d6093897483348925aaa73af03b3e3f4bd4ca38cef26dcb4212a2682e).
+Copyright (c) OASIS Open 2023. All Rights Reserved. It is used only by tests
+and is not part of the minutelint binary.
+
+The tests also use github.com/santhosh-tekuri/jsonschema/v6 (Apache-2.0) to
+validate against that schema. It is a test-only dependency.
+

@@ -103,7 +103,7 @@ func run(args []string, stdout, stderr io.Writer) int {
 			return exitClean
 		}
 	}
-	if err := report.Write(stdout, *format, res, color); err != nil {
+	if err := report.Write(stdout, *format, res, report.Options{Color: color, Version: version}); err != nil {
 		fmt.Fprintf(stderr, "minutelint: %v\n", err)
 		return exitUsage
 	}

@@ -1,0 +1,328 @@
+{
+  "$schema": "https://docs.oasis-open.org/sarif/sarif/v2.1.0/errata01/os/schemas/sarif-schema-2.1.0.json",
+  "version": "2.1.0",
+  "runs": [
+    {
+      "tool": {
+        "driver": {
+          "name": "minutelint",
+          "version": "dev",
+          "informationUri": "https://github.com/kundan121/minutelint",
+          "rules": [
+            {
+              "id": "ML000",
+              "name": "syntax-error",
+              "shortDescription": {
+                "text": "Workflow file could not be read or parsed, so it wasn't checked."
+              },
+              "defaultConfiguration": {
+                "level": "error"
+              }
+            },
+            {
+              "id": "ML001",
+              "name": "missing-timeout",
+              "shortDescription": {
+                "text": "job has no timeout-minutes, so the 360-minute default applies"
+              },
+              "helpUri": "https://github.com/kundan121/minutelint/blob/main/docs/rules/ML001.md",
+              "defaultConfiguration": {
+                "level": "warning"
+              }
+            },
+            {
+              "id": "ML002",
+              "name": "no-concurrency-cancel",
+              "shortDescription": {
+                "text": "pull_request workflow doesn't cancel superseded runs"
+              },
+              "helpUri": "https://github.com/kundan121/minutelint/blob/main/docs/rules/ML002.md",
+              "defaultConfiguration": {
+                "level": "warning"
+              }
+            },
+            {
+              "id": "ML003",
+              "name": "duplicate-triggers",
+              "shortDescription": {
+                "text": "push on all branches plus pull_request runs PR commits twice"
+              },
+              "helpUri": "https://github.com/kundan121/minutelint/blob/main/docs/rules/ML003.md",
+              "defaultConfiguration": {
+                "level": "warning"
+              }
+            },
+            {
+              "id": "ML004",
+              "name": "no-dependency-cache",
+              "shortDescription": {
+                "text": "setup-node/python/go/java without a dependency cache"
+              },
+              "helpUri": "https://github.com/kundan121/minutelint/blob/main/docs/rules/ML004.md",
+              "defaultConfiguration": {
+                "level": "note"
+              }
+            },
+            {
+              "id": "ML005",
+              "name": "expensive-runner",
+              "shortDescription": {
+                "text": "macOS/Windows runner for steps that look platform-neutral"
+              },
+              "helpUri": "https://github.com/kundan121/minutelint/blob/main/docs/rules/ML005.md",
+              "defaultConfiguration": {
+                "level": "note"
+              }
+            },
+            {
+              "id": "ML006",
+              "name": "no-path-filter",
+              "shortDescription": {
+                "text": "push/pull_request without paths filters in a repo with docs"
+              },
+              "helpUri": "https://github.com/kundan121/minutelint/blob/main/docs/rules/ML006.md",
+              "defaultConfiguration": {
+                "level": "note"
+              }
+            },
+            {
+              "id": "ML007",
+              "name": "matrix-explosion",
+              "shortDescription": {
+                "text": "matrix expands to more jobs than the limit on push/pull_request"
+              },
+              "helpUri": "https://github.com/kundan121/minutelint/blob/main/docs/rules/ML007.md",
+              "defaultConfiguration": {
+                "level": "warning"
+              }
+            },
+            {
+              "id": "ML008",
+              "name": "frequent-schedule",
+              "shortDescription": {
+                "text": "schedule runs very often, or forks can run it too"
+              },
+              "helpUri": "https://github.com/kundan121/minutelint/blob/main/docs/rules/ML008.md",
+              "defaultConfiguration": {
+                "level": "warning"
+              }
+            },
+            {
+              "id": "ML009",
+              "name": "full-history-checkout",
+              "shortDescription": {
+                "text": "checkout with fetch-depth: 0 and nothing that needs the history"
+              },
+              "helpUri": "https://github.com/kundan121/minutelint/blob/main/docs/rules/ML009.md",
+              "defaultConfiguration": {
+                "level": "note"
+              }
+            },
+            {
+              "id": "ML010",
+              "name": "timeout-too-high",
+              "shortDescription": {
+                "text": "timeout-minutes above the limit on a GitHub-hosted runner"
+              },
+              "helpUri": "https://github.com/kundan121/minutelint/blob/main/docs/rules/ML010.md",
+              "defaultConfiguration": {
+                "level": "note"
+              }
+            }
+          ]
+        }
+      },
+      "results": [
+        {
+          "ruleId": "ML001",
+          "ruleIndex": 1,
+          "level": "warning",
+          "message": {
+            "text": "job \"build\" has no timeout-minutes, so a stuck run can bill up to 360 minutes\n\nA job without timeout-minutes can run for 6 hours before GitHub kills it. A hung test or a stuck network call bills the whole time."
+          },
+          "locations": [
+            {
+              "physicalLocation": {
+                "artifactLocation": {
+                  "uri": "testdata/bad/ML001.yml"
+                },
+                "region": {
+                  "startLine": 7,
+                  "startColumn": 3
+                }
+              }
+            }
+          ]
+        },
+        {
+          "ruleId": "ML002",
+          "ruleIndex": 2,
+          "level": "warning",
+          "message": {
+            "text": "workflow runs on pull_request but has no concurrency group with cancel-in-progress: true\n\nWithout a concurrency group that has cancel-in-progress: true, every push to a PR starts a new run while the old one keeps going and keeps billing."
+          },
+          "locations": [
+            {
+              "physicalLocation": {
+                "artifactLocation": {
+                  "uri": "testdata/bad/ML002.yml"
+                },
+                "region": {
+                  "startLine": 4,
+                  "startColumn": 3
+                }
+              }
+            }
+          ]
+        },
+        {
+          "ruleId": "ML003",
+          "ruleIndex": 3,
+          "level": "warning",
+          "message": {
+            "text": "push runs on every branch and pull_request is also set, so commits on PR branches run twice; limit push to your default branch\n\nWhen push isn't limited to some branches, a commit pushed to a PR branch triggers both a push run and a pull_request run of the same code."
+          },
+          "locations": [
+            {
+              "physicalLocation": {
+                "artifactLocation": {
+                  "uri": "testdata/bad/ML003.yml"
+                },
+                "region": {
+                  "startLine": 4,
+                  "startColumn": 3
+                }
+              }
+            }
+          ]
+        },
+        {
+          "ruleId": "ML004",
+          "ruleIndex": 4,
+          "level": "note",
+          "message": {
+            "text": "actions/setup-node@v4 has no \"cache:\" input and job \"test\" has no actions/cache step, so dependencies are downloaded on every run\n\nWithout a cache, every run downloads and installs all dependencies again. The setup actions can cache them with one input."
+          },
+          "locations": [
+            {
+              "physicalLocation": {
+                "artifactLocation": {
+                  "uri": "testdata/bad/ML004.yml"
+                },
+                "region": {
+                  "startLine": 12,
+                  "startColumn": 15
+                }
+              }
+            }
+          ]
+        },
+        {
+          "ruleId": "ML005",
+          "ruleIndex": 5,
+          "level": "note",
+          "message": {
+            "text": "job \"lint\" runs on macos-latest but none of its steps look macOS-specific; a Linux runner costs less per minute\n\nGitHub bills macOS and Windows minutes at a higher rate than Linux. If nothing in the job needs that OS, a Linux runner does the same work for less. This is a heuristic: if you run there on purpose (e.g. to test on that OS), disable it inline."
+          },
+          "locations": [
+            {
+              "physicalLocation": {
+                "artifactLocation": {
+                  "uri": "testdata/bad/ML005.yml"
+                },
+                "region": {
+                  "startLine": 8,
+                  "startColumn": 14
+                }
+              }
+            }
+          ]
+        },
+        {
+          "ruleId": "ML007",
+          "ruleIndex": 7,
+          "level": "warning",
+          "message": {
+            "text": "matrix in job \"test\" expands to 16 jobs (limit 12), and they all run on every push or PR update\n\nEvery combination is a separate job, billed separately and rounded up to a whole minute. A large matrix on every push or PR update multiplies the cost of each commit."
+          },
+          "locations": [
+            {
+              "physicalLocation": {
+                "artifactLocation": {
+                  "uri": "testdata/bad/ML007.yml"
+                },
+                "region": {
+                  "startLine": 11,
+                  "startColumn": 7
+                }
+              }
+            }
+          ]
+        },
+        {
+          "ruleId": "ML008",
+          "ruleIndex": 8,
+          "level": "warning",
+          "message": {
+            "text": "cron \"*/5 * * * *\" runs every 5 minutes at its fastest (limit 15), up to 288 runs a day\n\nA cron every few minutes adds up to thousands of runs a month. And without an if: github.repository == 'owner/repo' guard, every fork that turns Actions on runs the schedule as well."
+          },
+          "locations": [
+            {
+              "physicalLocation": {
+                "artifactLocation": {
+                  "uri": "testdata/bad/ML008.yml"
+                },
+                "region": {
+                  "startLine": 5,
+                  "startColumn": 13
+                }
+              }
+            }
+          ]
+        },
+        {
+          "ruleId": "ML009",
+          "ruleIndex": 9,
+          "level": "note",
+          "message": {
+            "text": "job \"test\" checks out the full history (fetch-depth: 0) but nothing in it looks like it needs tags or old commits\n\nfetch-depth: 0 clones every commit, branch and tag. On a big or old repo that's slow on every run, and most jobs only need the latest commit."
+          },
+          "locations": [
+            {
+              "physicalLocation": {
+                "artifactLocation": {
+                  "uri": "testdata/bad/ML009.yml"
+                },
+                "region": {
+                  "startLine": 13,
+                  "startColumn": 24
+                }
+              }
+            }
+          ]
+        },
+        {
+          "ruleId": "ML010",
+          "ruleIndex": 10,
+          "level": "note",
+          "message": {
+            "text": "job \"test\" has timeout-minutes: 300, more than 120; a stuck run on a GitHub-hosted runner bills all of it\n\nA timeout is only as useful as it is tight. If a job normally takes 10 minutes, timeout-minutes: 300 still lets a hung run bill for 5 hours."
+          },
+          "locations": [
+            {
+              "physicalLocation": {
+                "artifactLocation": {
+                  "uri": "testdata/bad/ML010.yml"
+                },
+                "region": {
+                  "startLine": 9,
+                  "startColumn": 22
+                }
+              }
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

@@ -185,7 +185,10 @@ func TestEndToEnd(t *testing.T) {
 	}{
 		{"bad.txt", []string{"testdata/bad"}, 1},
 		{"bad.json", []string{"--format", "json", "testdata/bad"}, 1},
+		{"bad.sarif", []string{"--format", "sarif", "testdata/bad"}, 1},
+		{"bad.github", []string{"--format", "github", "testdata/bad"}, 1},
 		{"good.txt", []string{"testdata/good"}, 0},
+		{"good.github", []string{"--format", "github", "testdata/good"}, 0},
 		{"ml006.txt", []string{"--fail-on", "info", "testdata/repos/ml006-bad"}, 1},
 	} {
 		t.Run(tc.golden, func(t *testing.T) {
