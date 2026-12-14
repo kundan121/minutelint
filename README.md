@@ -46,6 +46,11 @@ one-line `concurrency: <group>`, which becomes a block with the same group. Use 
 - `github`: workflow commands (`::warning file=...,line=...::`), so findings
   show up as annotations on the PR when minutelint runs in Actions. Info
   findings become `notice`.
+  GitHub only shows about 10 annotations of each level per step, so on a big
+  repo SARIF is the better choice.
+
+Both formats print paths relative to the current directory, so run minutelint
+from the repo root for the paths to line up with the files GitHub knows about.
 
 Uploading to code scanning from a workflow looks like this. I haven't run
 this exact workflow yet; the Action and release binaries come later.
