@@ -1,0 +1,30 @@
+# Shaped like a tag-triggered release workflow. Synthetic, written for this test.
+name: release
+on:
+  push:
+    tags: ['v*']
+  schedule:
+    - cron: '*/5 * * * *'
+  workflow_dispatch:
+
+jobs:
+  build:
+    uses: ./.github/workflows/build.yml
+    with:
+      ref: ${{ github.ref }}
+
+  publish: # minutelint:ignore ML001
+    needs: build
+    runs-on: [self-hosted, linux]
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          fetch-depth: 0
+      - run: ./scripts/publish.sh
+
+  notify:
+    needs: publish
+    runs-on: windows-latest
+    timeout-minutes: 360
+    steps:
+      - run: echo done
