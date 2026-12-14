@@ -36,14 +36,26 @@ var docsTools = []string{
 	"markdownlint", "lychee", "vale ", "typedoc", "javadoc", "godoc", "pdoc", "doxygen",
 }
 
+// Words that mark a workflow or job as being about docs. Matched as whole
+// words, so "docker" doesn't count.
+var docsWords = map[string]bool{"doc": true, "docs": true, "documentation": true, "mkdocs": true}
+
+func mentionsDocs(s string) bool {
+	for _, w := range nonLetters.Split(strings.ToLower(s), -1) {
+		if docsWords[w] {
+			return true
+		}
+	}
+	return false
+}
+
 func isDocsWorkflow(f *load.File) bool {
 	w := f.Workflow
-	if strings.Contains(strings.ToLower(filepath.Base(f.Path)), "doc") ||
-		(w.Name != nil && strings.Contains(strings.ToLower(w.Name.Value), "doc")) {
+	if mentionsDocs(filepath.Base(f.Path)) || (w.Name != nil && mentionsDocs(w.Name.Value)) {
 		return true
 	}
 	for _, j := range jobs(w) {
-		if strings.Contains(strings.ToLower(j.ID.Value), "doc") {
+		if mentionsDocs(j.ID.Value) || (j.Name != nil && mentionsDocs(j.Name.Value)) {
 			return true
 		}
 		for _, s := range j.Steps {

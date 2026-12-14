@@ -33,6 +33,8 @@ func TestML006NoPathFilter(t *testing.T) {
 			"on:\n  schedule:\n    - cron: '0 3 * * *'\njobs:\n  t:\n    runs-on: ubuntu-latest\n    steps:\n      - run: make\n", ""},
 		{"docs workflow by tool", map[string]string{"README.md": "x"},
 			"on: [push]\njobs:\n  t:\n    runs-on: ubuntu-latest\n    steps:\n      - run: mkdocs build\n", ""},
+		{"docker workflow is not a docs workflow", map[string]string{"README.md": "x"},
+			"name: Docker\non: [push]\njobs:\n  docker-build:\n    runs-on: ubuntu-latest\n    steps:\n      - run: docker build .\n", "2:6"},
 		{"docs workflow by name", map[string]string{"README.md": "x"},
 			"name: Docs\non: [push]\njobs:\n  t:\n    runs-on: ubuntu-latest\n    steps:\n      - run: make site\n", ""},
 	} {
@@ -169,6 +171,8 @@ func TestML008FrequentSchedule(t *testing.T) {
 		{"no guard", sched("0 3 * * *", ""), []string{"2:3"}},
 		{"frequent and no guard", sched("*/10 * * * *", ""), []string{"3:13", "2:3"}},
 		{"guard on owner", sched("0 3 * * *", "\t\tif: github.repository_owner == 'octo'\n"), nil},
+		{"needs a guarded job", "on:\n\tschedule:\n\t\t- cron: '0 3 * * *'\njobs:\n\ta:\n\t\tif: github.repository == 'octo/repo'\n\t\truns-on: ubuntu-latest\n\t\tsteps:\n\t\t\t- run: make\n\tb:\n\t\tneeds: a\n\t\truns-on: ubuntu-latest\n\t\tsteps:\n\t\t\t- run: make\n", nil},
+		{"needs an unguarded job", "on:\n\tschedule:\n\t\t- cron: '0 3 * * *'\njobs:\n\ta:\n\t\truns-on: ubuntu-latest\n\t\tsteps:\n\t\t\t- run: make\n\tb:\n\t\tneeds: a\n\t\tif: always()\n\t\truns-on: ubuntu-latest\n\t\tsteps:\n\t\t\t- run: make\n", []string{"2:3"}},
 		{"push only is fine", "on: push\njobs:\n\tt:\n\t\truns-on: ubuntu-latest\n\t\tsteps:\n\t\t\t- run: make\n", nil},
 	})
 
@@ -182,6 +186,12 @@ func TestML008FrequentSchedule(t *testing.T) {
 		if fd.Severity != want {
 			t.Errorf("%q: severity %v, want %v", fd.Message, fd.Severity, want)
 		}
+	}
+
+	// Every minute is clamped to GitHub's 5-minute floor for the runs-a-day count.
+	f = load.Parse("wf.yml", []byte(strings.ReplaceAll(sched("* * * * *", guard), "\t", "  ")))
+	if got := frequentSchedule.Check(f, DefaultSettings()); len(got) != 1 || !strings.Contains(got[0].Message, "up to 288 runs a day") {
+		t.Errorf("every minute: %+v", got)
 	}
 
 	if _, ok := minInterval("not a cron"); ok {

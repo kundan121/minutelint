@@ -47,19 +47,50 @@ func minInterval(spec string) (time.Duration, bool) {
 	return shortest, shortest > 0
 }
 
-// guarded reports whether every job only runs in one repository.
+// guarded reports whether every job only runs in one repository. A job
+// counts as guarded if its own if: checks github.repository, or if every job
+// it needs is guarded (when those are skipped, it's skipped too).
 func guarded(w *actionlint.Workflow) bool {
 	js := jobs(w)
 	if len(js) == 0 {
 		return false
 	}
+	memo := map[string]bool{}
+	visiting := map[string]bool{}
+	var jobGuarded func(id string) bool
+	jobGuarded = func(id string) bool {
+		if v, ok := memo[id]; ok {
+			return v
+		}
+		j := w.Jobs[id]
+		if j == nil || visiting[id] {
+			return false
+		}
+		visiting[id] = true
+		ok := j.If != nil && strings.Contains(j.If.Value, "github.repository")
+		if !ok && len(j.Needs) > 0 {
+			ok = true
+			for _, n := range j.Needs {
+				if n == nil || !jobGuarded(strings.ToLower(n.Value)) {
+					ok = false
+					break
+				}
+			}
+		}
+		visiting[id] = false
+		memo[id] = ok
+		return ok
+	}
 	for _, j := range js {
-		if j.If == nil || !strings.Contains(j.If.Value, "github.repository") {
+		if !jobGuarded(strings.ToLower(j.ID.Value)) {
 			return false
 		}
 	}
 	return true
 }
+
+// GitHub doesn't run schedules more often than every 5 minutes.
+const githubMinSchedule = 5 * time.Minute
 
 func (r *frequentScheduleRule) Check(f *load.File, s Settings) []Finding {
 	var out []Finding
@@ -78,7 +109,7 @@ func (r *frequentScheduleRule) Check(f *load.File, s Settings) []Finding {
 			}
 			out = append(out, r.at(f, entry.Cron.Pos,
 				"cron %q runs every %d minutes at its fastest (limit %d), up to %d runs a day",
-				entry.Cron.Value, int(gap.Minutes()), s.ScheduleMinInterval, int((24*time.Hour)/gap)))
+				entry.Cron.Value, int(gap.Minutes()), s.ScheduleMinInterval, int((24*time.Hour)/max(gap, githubMinSchedule))))
 		}
 		if !guarded(f.Workflow) {
 			fd := r.at(f, sched.Pos,
