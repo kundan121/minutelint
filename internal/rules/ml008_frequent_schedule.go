@@ -1,6 +1,7 @@
 package rules
 
 import (
+	"regexp"
 	"strings"
 	"time"
 
@@ -47,9 +48,14 @@ func minInterval(spec string) (time.Duration, bool) {
 	return shortest, shortest > 0
 }
 
+// statusCheck matches if: conditions that let a job run after a job it
+// needs was skipped: always(), failure(), cancelled() and !cancelled().
+var statusCheck = regexp.MustCompile(`\b(always|failure|cancelled)\s*\(`)
+
 // guarded reports whether every job only runs in one repository. A job
 // counts as guarded if its own if: checks github.repository, or if every job
-// it needs is guarded (when those are skipped, it's skipped too).
+// it needs is guarded (when those are skipped, it's skipped too). The second
+// part doesn't hold when the job's if: uses a status check like always().
 func guarded(w *actionlint.Workflow) bool {
 	js := jobs(w)
 	if len(js) == 0 {
@@ -68,7 +74,7 @@ func guarded(w *actionlint.Workflow) bool {
 		}
 		visiting[id] = true
 		ok := j.If != nil && strings.Contains(j.If.Value, "github.repository")
-		if !ok && len(j.Needs) > 0 {
+		if !ok && len(j.Needs) > 0 && (j.If == nil || !statusCheck.MatchString(j.If.Value)) {
 			ok = true
 			for _, n := range j.Needs {
 				if n == nil || !jobGuarded(strings.ToLower(n.Value)) {
