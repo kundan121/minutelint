@@ -1,8 +1,10 @@
 # Configuration
 
 minutelint looks for `.minutelint.yml` (or `.minutelint.yaml`) in the
-directory you point it at, then in the current directory. `--config <file>`
-overrides that.
+directory you point it at, then in the current directory. It doesn't walk up
+parent directories, so if you run `minutelint path/to/repo/.github/workflows`
+from somewhere else, pass `--config path/to/repo/.minutelint.yml`.
+`--config <file>` overrides the lookup.
 
 ```yaml
 # Turn rules off, by ID or name.
@@ -31,7 +33,9 @@ jobs:
     runs-on: macos-latest
 ```
 
-- On the same line as the finding, or on a comment line right above it.
+- On the same line as the finding, or on a comment line directly above it.
+  It only covers the very next line: a blank line or another comment in
+  between breaks it.
 - List rule IDs or names, separated by commas or spaces. Words that aren't
   rules are skipped, so you can add a reason.
 - A bare `# minutelint:ignore` ignores every rule on that line. If you list

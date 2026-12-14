@@ -235,6 +235,39 @@ jobs:
 		steps:
 			- run: make
 `, nil},
+		{"types without synchronize is fine", `
+on:
+	pull_request:
+		types: [closed]
+	pull_request_target:
+		types: [labeled, opened]
+jobs:
+	t:
+		runs-on: ubuntu-latest
+		steps:
+			- run: make
+`, nil},
+		{"types with synchronize", `
+on:
+	pull_request:
+		types: [opened, synchronize]
+jobs:
+	t:
+		runs-on: ubuntu-latest
+		steps:
+			- run: make
+`, []string{"2:3"}},
+		{"second PR trigger is the one that can be superseded", `
+on:
+	pull_request:
+		types: [closed]
+	pull_request_target:
+jobs:
+	t:
+		runs-on: ubuntu-latest
+		steps:
+			- run: make
+`, []string{"4:3"}},
 	})
 }
 
@@ -531,6 +564,18 @@ func TestML005ExpensiveRunner(t *testing.T) {
 		steps:
 			- run: ./dist/app.exe --version
 `), nil},
+		{"keychain setup", wf(`
+	sign:
+		runs-on: macos-latest
+		steps:
+			- run: security import cert.p12 -k build.keychain
+`), nil},
+		{"the word security isn't a platform command", wf(`
+	t:
+		runs-on: macos-latest
+		steps:
+			- run: npm audit && echo security check done
+`), []string{"4:14"}},
 	})
 }
 

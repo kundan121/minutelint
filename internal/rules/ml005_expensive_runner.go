@@ -25,7 +25,9 @@ var expensiveRunner = &expensiveRunnerRule{meta{
 var platformCommands = []string{
 	// macOS
 	"xcodebuild", "xcrun", "xcode-select", "brew ", "swift ", "pod install", "fastlane",
-	"codesign", "notarytool", "hdiutil", "productbuild", "pkgbuild", "lipo ", "security ",
+	"codesign", "notarytool", "hdiutil", "productbuild", "pkgbuild", "lipo ",
+	"security find-identity", "security import", "security create-keychain",
+	"security unlock-keychain", "security set-key-partition-list",
 	// Windows
 	"msbuild", "choco ", "winget", "signtool", "vcpkg", "devenv", "iscc", "wix", "candle.exe",
 	"dumpbin", "certutil", "reg add", "reg query", ".exe", ".ps1", ".bat", ".cmd", "vsdevcmd",

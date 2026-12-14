@@ -27,9 +27,35 @@ func cancels(c *actionlint.Concurrency) bool {
 	return c.CancelInProgress.Value || c.CancelInProgress.Expression != nil
 }
 
+// supersedable returns the first pull_request or pull_request_target trigger
+// that fires on new pushes to the PR branch (the synchronize activity type).
+// With no types: the default set includes synchronize. A workflow that only
+// runs on, say, closed or labeled runs once per event, so there's nothing to
+// cancel.
+func supersedable(w *actionlint.Workflow) *actionlint.WebhookEvent {
+	for _, e := range w.On {
+		h, ok := e.(*actionlint.WebhookEvent)
+		if !ok || h.Hook == nil {
+			continue
+		}
+		if h.Hook.Value != "pull_request" && h.Hook.Value != "pull_request_target" {
+			continue
+		}
+		if len(h.Types) == 0 {
+			return h
+		}
+		for _, t := range h.Types {
+			if t != nil && t.Value == "synchronize" {
+				return h
+			}
+		}
+	}
+	return nil
+}
+
 func (r *noConcurrencyCancelRule) Check(f *load.File) []Finding {
 	w := f.Workflow
-	pr := webhook(w, "pull_request", "pull_request_target")
+	pr := supersedable(w)
 	if pr == nil {
 		return nil
 	}
