@@ -49,6 +49,7 @@ runs:
       env:
         ARGS: ${{ inputs.args }}
       run: |
+        set -f # split ARGS on spaces, but don't expand * in it
         # shellcheck disable=SC2086 # ARGS is split on purpose
         minutelint --format sarif --fail-on none $ARGS > "$RUNNER_TEMP/minutelint.sarif"
 
@@ -65,5 +66,6 @@ runs:
         ARGS: ${{ inputs.args }}
         FAIL_ON: ${{ inputs.fail-on }}
       run: |
+        set -f # split ARGS on spaces, but don't expand * in it
         # shellcheck disable=SC2086 # ARGS is split on purpose
         minutelint --format github --fail-on "$FAIL_ON" $ARGS
