@@ -42,3 +42,31 @@ jobs:
       - uses: golangci/golangci-lint-action@v8
         with:
           version: v2.16.0
+
+  # Runs action.yml from this checkout, building minutelint from source.
+  action:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v5
+      - name: Clean workflows pass
+        uses: ./
+        with:
+          version: source
+          args: testdata/good
+      - name: Bad workflows fail
+        id: bad
+        uses: ./
+        continue-on-error: true
+        with:
+          version: source
+          args: testdata/bad
+      - name: Check the bad run failed
+        if: steps.bad.outcome != 'failure'
+        run: |
+          echo "minutelint should have failed on testdata/bad"
+          exit 1
+      - name: Dogfood on our own workflows
+        uses: ./
+        with:
+          version: source

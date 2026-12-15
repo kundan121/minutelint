@@ -1,0 +1,66 @@
+# Release config. Tag a commit (v0.1.0) and .github/workflows/release.yml
+# runs this. Try it locally, in Docker: make snapshot
+version: 2
+
+project_name: minutelint
+
+builds:
+  - id: minutelint
+    main: ./cmd/minutelint
+    binary: minutelint
+    env:
+      - CGO_ENABLED=0
+    goos: [linux, darwin, windows]
+    goarch: [amd64, arm64]
+    flags:
+      - -trimpath
+    ldflags:
+      - -s -w -X main.version={{ .Version }}
+    mod_timestamp: "{{ .CommitTimestamp }}"
+
+archives:
+  - id: default
+    formats: [tar.gz]
+    format_overrides:
+      - goos: windows
+        formats: [zip]
+    name_template: "{{ .ProjectName }}_{{ .Version }}_{{ .Os }}_{{ .Arch }}"
+    files:
+      - LICENSE
+      - NOTICE
+      - README.md
+      - third_party/README.md
+      - third_party/**/*
+
+checksum:
+  name_template: checksums.txt
+
+dockers_v2:
+  - ids: [minutelint]
+    dockerfile: Dockerfile
+    extra_files: [LICENSE, NOTICE]
+    images:
+      - ghcr.io/kundan121/minutelint
+    tags:
+      - "{{ .Version }}"
+      # latest only moves on real releases, not -rc tags.
+      - "{{ if not .Prerelease }}latest{{ end }}"
+    platforms:
+      - linux/amd64
+      - linux/arm64
+    labels:
+      org.opencontainers.image.source: https://github.com/kundan121/minutelint
+      org.opencontainers.image.version: "{{ .Version }}"
+      org.opencontainers.image.revision: "{{ .FullCommit }}"
+      org.opencontainers.image.licenses: MIT
+release:
+  github:
+    owner: kundan121
+    name: minutelint
+  prerelease: auto
+
+changelog:
+  sort: asc
+  filters:
+    exclude:
+      - "^Merge "

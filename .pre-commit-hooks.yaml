@@ -1,0 +1,7 @@
+- id: minutelint
+  name: minutelint
+  description: Find the GitHub Actions minutes your workflows waste.
+  entry: minutelint
+  language: golang
+  files: ^\.github/workflows/[^/]+\.ya?ml$
+  pass_filenames: true
