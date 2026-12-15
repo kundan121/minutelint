@@ -1,0 +1,12 @@
+on: pull_request
+# The group runs over two lines, so there's no safe line to add
+# cancel-in-progress after. fix leaves this file alone.
+concurrency:
+  group: "ci-${{ github.workflow }}-
+    ${{ github.ref }}"
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - run: make test

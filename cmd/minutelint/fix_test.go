@@ -46,7 +46,7 @@ func TestFixDryRun(t *testing.T) {
 		t.Error("--dry-run changed the file")
 	}
 	wantDiff := strings.ReplaceAll(readFile(t, filepath.Join(repoRoot, "testdata", "fix", "both", "out.diff")),
-		"in.yml", filepath.ToSlash(wf))
+		"in.yml", strings.TrimLeft(filepath.ToSlash(wf), "/"))
 	if out != wantDiff {
 		t.Errorf("diff:\n%s\nwant:\n%s", out, wantDiff)
 	}

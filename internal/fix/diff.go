@@ -14,8 +14,8 @@ func Diff(name string, before, after []byte) string {
 	if string(before) == string(after) {
 		return ""
 	}
-	a := splitLines(before).l
-	b := splitLines(after).l
+	a := diffLines(before)
+	b := diffLines(after)
 
 	// lcs[i][j] = length of the longest common subsequence of a[i:], b[j:].
 	lcs := make([][]int, len(a)+1)
@@ -56,6 +56,7 @@ func Diff(name string, before, after []byte) string {
 	}
 
 	var sb strings.Builder
+	name = strings.TrimLeft(name, "/") // a//tmp/x.yml reads badly
 	fmt.Fprintf(&sb, "--- a/%s\n+++ b/%s\n", name, name)
 	for k := 0; k < len(ops); {
 		if ops[k].kind == ' ' {
@@ -93,12 +94,29 @@ func Diff(name string, before, after []byte) string {
 		fmt.Fprintf(&sb, "@@ -%s +%s @@\n", hunkRange(ops[start].ai, na), hunkRange(ops[start].bi, nb))
 		for _, o := range ops[start:end] {
 			sb.WriteByte(o.kind)
-			sb.WriteString(o.text)
+			text, last := strings.CutSuffix(o.text, noEOL)
+			sb.WriteString(text)
 			sb.WriteByte('\n')
+			if last {
+				sb.WriteString("\\ No newline at end of file\n")
+			}
 		}
 		k = end
 	}
 	return sb.String()
+}
+
+// noEOL marks a last line that has no newline after it. It can't occur in a
+// real line, and it makes "x" at the end of a file differ from "x\n", the way
+// diff -u treats them.
+const noEOL = "\x00no newline"
+
+func diffLines(b []byte) []string {
+	s := splitLines(b)
+	if !s.trailing && len(s.l) > 0 {
+		s.l[len(s.l)-1] += noEOL
+	}
+	return s.l
 }
 
 // hunkRange formats "start,count" the way diff -u does: 1-based, and an

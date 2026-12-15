@@ -149,6 +149,9 @@ func TestSkips(t *testing.T) {
 		"cancel false":      {"on: pull_request\nconcurrency:\n  group: g\n  cancel-in-progress: false\njobs:\n  t:\n    runs-on: x\n    timeout-minutes: 5\n    steps:\n      - run: make\n", "on purpose"},
 		"flow concurrency":  {"on: pull_request\nconcurrency: {group: g}\njobs:\n  t:\n    runs-on: x\n    timeout-minutes: 5\n    steps:\n      - run: make\n", "unusual concurrency layout"},
 		"block scalar last": {"on: pull_request\nconcurrency:\n  group: >-\n    g\njobs:\n  t:\n    runs-on: x\n    timeout-minutes: 5\n    steps:\n      - run: make\n", "unusual concurrency layout"},
+		"multi-line quoted": {"on: pull_request\nconcurrency:\n  group: \"ci-${{ github.workflow }}-\n    ${{ github.ref }}\"\njobs:\n  t:\n    runs-on: x\n    timeout-minutes: 5\n    steps:\n      - run: make\n", "unusual concurrency layout"},
+		"multi-line plain":  {"on: pull_request\nconcurrency:\n  group: ci-${{ github.workflow }}-\n    ${{ github.ref }}\njobs:\n  t:\n    runs-on: x\n    timeout-minutes: 5\n    steps:\n      - run: make\n", "unusual concurrency layout"},
+		"multi-line scalar": {"on: pull_request\nconcurrency: \"ci-${{ github.workflow }}-\n  ${{ github.ref }}\"\njobs:\n  t:\n    runs-on: x\n    timeout-minutes: 5\n    steps:\n      - run: make\n", "unusual concurrency layout"},
 	} {
 		t.Run(name, func(t *testing.T) {
 			res, err := fixBytes(t, "x.yml", []byte(tc.src))
@@ -193,8 +196,16 @@ func TestDiffEqual(t *testing.T) {
 	}
 }
 
+func TestDiffAbsolutePath(t *testing.T) {
+	d := Diff("/tmp/w.yml", []byte("x\n"), []byte("y\n"))
+	if !strings.HasPrefix(d, "--- a/tmp/w.yml\n+++ b/tmp/w.yml\n") {
+		t.Errorf("got %q", d)
+	}
+}
+
 // TestDiffMatchesDiffU compares Diff with GNU diff -u when it's installed
-// (it is in the dev image), on inputs with several hunks.
+// (it is in the dev image), on inputs with several hunks, with and without
+// a newline at the end of either file.
 func TestDiffMatchesDiffU(t *testing.T) {
 	bin, err := exec.LookPath("diff")
 	if err != nil {
@@ -205,7 +216,7 @@ func TestDiffMatchesDiffU(t *testing.T) {
 		l := "line " + strings.Repeat("x", i%7)
 		a = append(a, l)
 		switch i {
-		case 2, 20, 25:
+		case 2, 20, 25, 39:
 			b = append(b, l, "added after "+l)
 		case 33:
 			b = append(b, "changed "+l)
@@ -214,19 +225,53 @@ func TestDiffMatchesDiffU(t *testing.T) {
 		}
 	}
 	b = append([]string{"new first"}, b...)
-	before := []byte(strings.Join(a, "\n") + "\n")
-	after := []byte(strings.Join(b, "\n") + "\n")
-	dir := t.TempDir()
-	pa, pb := filepath.Join(dir, "a"), filepath.Join(dir, "b")
-	if err := os.WriteFile(pa, before, 0o600); err != nil {
-		t.Fatal(err)
+	nl := map[bool]string{true: "\n", false: ""}
+	for _, endA := range []bool{true, false} {
+		for _, endB := range []bool{true, false} {
+			before := []byte(strings.Join(a, "\n") + nl[endA])
+			after := []byte(strings.Join(b, "\n") + nl[endB])
+			dir := t.TempDir()
+			pa, pb := filepath.Join(dir, "a"), filepath.Join(dir, "b")
+			if err := os.WriteFile(pa, before, 0o600); err != nil {
+				t.Fatal(err)
+			}
+			if err := os.WriteFile(pb, after, 0o600); err != nil {
+				t.Fatal(err)
+			}
+			out, _ := exec.Command(bin, "-u", pa, pb).Output() // exits 1 on differences
+			hunks := func(s string) string { _, h, _ := strings.Cut(s, "@@"); return h }
+			if got, want := hunks(Diff("a", before, after)), hunks(string(out)); got != want {
+				t.Errorf("newline at end a=%v b=%v\ngot:\n%s\nwant (diff -u):\n%s", endA, endB, got, want)
+			}
+		}
 	}
-	if err := os.WriteFile(pb, after, 0o600); err != nil {
-		t.Fatal(err)
+}
+
+// TestVerify feeds verify the output an earlier version produced for a
+// multi-line quoted group: the new line landed inside the string. It parses,
+// but the group changed and cancel-in-progress isn't really there.
+func TestVerify(t *testing.T) {
+	old := "on: pull_request\nconcurrency:\n  group: \"ci-${{ github.workflow }}-\n    ${{ github.ref }}\"\njobs:\n  t:\n    runs-on: x\n    timeout-minutes: 5\n    steps:\n      - run: make\n"
+	bad := "on: pull_request\nconcurrency:\n  group: \"ci-${{ github.workflow }}-\n  cancel-in-progress: true\n    ${{ github.ref }}\"\njobs:\n  t:\n    runs-on: x\n    timeout-minutes: 5\n    steps:\n      - run: make\n"
+	if err := verify([]byte(old), []byte(bad), nil, true); err == nil {
+		t.Error("verify accepted a fix that changed the group")
 	}
-	out, _ := exec.Command(bin, "-u", pa, pb).Output() // exits 1 on differences
-	hunks := func(s string) string { _, h, _ := strings.Cut(s, "@@"); return h }
-	if got, want := hunks(Diff("a", before, after)), hunks(string(out)); got != want {
-		t.Errorf("got:\n%s\nwant (diff -u):\n%s", got, want)
+	good := strings.Replace(old, "jobs:", "  cancel-in-progress: true\njobs:", 1)
+	if err := verify([]byte(old), []byte(good), nil, true); err != nil {
+		t.Errorf("verify rejected a good fix: %v", err)
+	}
+	// Something else changing is caught too.
+	other := strings.Replace(good, "runs-on: x", "runs-on: y", 1)
+	if err := verify([]byte(old), []byte(other), nil, true); err == nil {
+		t.Error("verify missed a changed runs-on")
+	}
+	// ML001: the job must really have timeout-minutes afterwards.
+	noTO := strings.Replace(old, "    timeout-minutes: 5\n", "", 1)
+	withTO := strings.Replace(noTO, "    steps:", "    timeout-minutes: 30\n    steps:", 1)
+	if err := verify([]byte(noTO), []byte(withTO), []string{"t"}, false); err != nil {
+		t.Errorf("verify rejected a good ML001 fix: %v", err)
+	}
+	if err := verify([]byte(noTO), []byte(noTO), []string{"t"}, false); err == nil {
+		t.Error("verify accepted a missing timeout-minutes")
 	}
 }

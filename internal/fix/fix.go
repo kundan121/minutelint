@@ -4,14 +4,16 @@
 // Fixes are line insertions (and, for a one-line concurrency: value, one
 // line replaced) computed from yaml.v3 node positions. The rest of the file
 // is left byte for byte as it was, so comments, blank lines, quoting and
-// indentation survive. The result is parsed again before it's used; if it
-// doesn't parse cleanly, the file is left alone.
+// indentation survive. The result is parsed again before it's used, and
+// apart from the added keys it must decode to the same values as the
+// original. If either check fails, the file is left alone.
 package fix
 
 import (
 	"bytes"
 	"errors"
 	"fmt"
+	"reflect"
 	"slices"
 	"sort"
 	"strings"
@@ -94,18 +96,25 @@ func File(f *load.File, fs []rules.Finding, opts Options) (*Result, error) {
 	src := splitLines(f.Source)
 
 	var edits []edit
+	var fixedJobs []string
+	fixedConc := false
 	for _, fd := range todo {
 		var e *edit
-		var desc, why string
+		var desc, why, job string
 		switch fd.RuleID {
 		case "ML001":
-			e, desc, why = fixTimeout(src, root, fd, opts.TimeoutMinutes)
+			e, job, desc, why = fixTimeout(src, root, fd, opts.TimeoutMinutes)
 		case "ML002":
 			e, desc, why = fixConcurrency(src, root, f.Workflow)
 		}
 		if e == nil {
 			res.Skipped = append(res.Skipped, Skip{fd.RuleID, fd.Line, why})
 			continue
+		}
+		if fd.RuleID == "ML001" {
+			fixedJobs = append(fixedJobs, job)
+		} else {
+			fixedConc = true
 		}
 		edits = append(edits, *e)
 		res.Changes = append(res.Changes, Change{fd.RuleID, fd.Line, desc})
@@ -128,8 +137,77 @@ func File(f *load.File, fs []rules.Finding, opts Options) (*Result, error) {
 		return &Result{Path: f.Path, Old: f.Source, New: f.Source},
 			fmt.Errorf("the fixed file doesn't parse (%s), left it alone; please report this", msg)
 	}
+	if err := verify(f.Source, out, fixedJobs, fixedConc); err != nil {
+		return &Result{Path: f.Path, Old: f.Source, New: f.Source},
+			fmt.Errorf("the fix didn't come out as planned (%w), left the file alone; please report this", err)
+	}
 	res.New = out
 	return res, nil
+}
+
+// verify checks that out means the same as old once the keys the fixes
+// added are taken out again, and that those keys are really there. A line
+// that landed inside a multi-line string, for example, parses fine but
+// changes a value, and this catches it.
+func verify(old, out []byte, jobs []string, conc bool) error {
+	var a, b map[string]any
+	if err := yaml.Unmarshal(old, &a); err != nil {
+		return err
+	}
+	if err := yaml.Unmarshal(out, &b); err != nil {
+		return err
+	}
+	for _, name := range jobs {
+		js, _ := b["jobs"].(map[string]any)
+		job, _ := js[name].(map[string]any)
+		if _, ok := job["timeout-minutes"]; !ok {
+			return fmt.Errorf("job %q has no timeout-minutes", name)
+		}
+		delete(job, "timeout-minutes")
+	}
+	if conc {
+		c, _ := b["concurrency"].(map[string]any)
+		if _, ok := c["cancel-in-progress"]; !ok {
+			return errors.New("concurrency has no cancel-in-progress")
+		}
+		delete(c, "cancel-in-progress")
+		switch oc, had := a["concurrency"]; {
+		case !had:
+			delete(b, "concurrency")
+		case oc == nil:
+			return errors.New("concurrency was empty")
+		default:
+			if _, isMap := oc.(map[string]any); !isMap {
+				// concurrency: <group> became a block with that group.
+				if len(c) != 1 {
+					return errors.New("concurrency block has extra keys")
+				}
+				b["concurrency"] = c["group"]
+			}
+		}
+	}
+	if !reflect.DeepEqual(a, b) {
+		return errors.New("other values in the file changed")
+	}
+	return nil
+}
+
+// endsOnLine reports whether key's scalar value starts and ends on key's
+// line. That line on its own must parse to the same key and value; a quoted
+// or plain scalar that carries on over the next lines doesn't.
+func endsOnLine(src *lines, key, val *yaml.Node) bool {
+	idx := key.Line - 1
+	if idx < 0 || idx >= len(src.l) || val.Line != key.Line {
+		return false
+	}
+	var doc yaml.Node
+	if yaml.Unmarshal([]byte(strings.TrimLeft(src.l[idx], " ")), &doc) != nil || len(doc.Content) != 1 {
+		return false
+	}
+	m := doc.Content[0]
+	return m.Kind == yaml.MappingNode && len(m.Content) == 2 &&
+		m.Content[0].Value == key.Value &&
+		m.Content[1].Kind == yaml.ScalarNode && m.Content[1].Value == val.Value
 }
 
 func blockMapping(n *yaml.Node) bool {
@@ -169,34 +247,34 @@ func insertBefore(src *lines, key *yaml.Node) (int, bool) {
 // fixTimeout adds timeout-minutes to the job whose key is on fd's line. It
 // goes above steps: (or the job's first key if there's no steps:), at the
 // indentation of the job's other keys.
-func fixTimeout(src *lines, root *yaml.Node, fd rules.Finding, minutes int) (*edit, string, string) {
+func fixTimeout(src *lines, root *yaml.Node, fd rules.Finding, minutes int) (e *edit, job, desc, why string) {
 	_, jobs := get(root, "jobs")
 	if !blockMapping(jobs) {
-		return nil, "", "jobs isn't a block mapping"
+		return nil, "", "", "jobs isn't a block mapping"
 	}
-	var key, job *yaml.Node
+	var key, val *yaml.Node
 	for i := 0; i+1 < len(jobs.Content); i += 2 {
 		if jobs.Content[i].Line == fd.Line {
-			key, job = jobs.Content[i], jobs.Content[i+1]
+			key, val = jobs.Content[i], jobs.Content[i+1]
 			break
 		}
 	}
 	if key == nil {
-		return nil, "", "couldn't find the job"
+		return nil, "", "", "couldn't find the job"
 	}
-	if !blockMapping(job) || len(job.Content) == 0 {
-		return nil, "", fmt.Sprintf("job %q isn't a block mapping", key.Value)
+	if !blockMapping(val) || len(val.Content) == 0 {
+		return nil, "", "", fmt.Sprintf("job %q isn't a block mapping", key.Value)
 	}
-	anchor := job.Content[0]
-	if k, _ := get(job, "steps"); k != nil {
+	anchor := val.Content[0]
+	if k, _ := get(val, "steps"); k != nil {
 		anchor = k
 	}
 	idx, ok := insertBefore(src, anchor)
 	if !ok {
-		return nil, "", fmt.Sprintf("job %q has an unusual layout", key.Value)
+		return nil, "", "", fmt.Sprintf("job %q has an unusual layout", key.Value)
 	}
 	line := strings.Repeat(" ", anchor.Column-1) + fmt.Sprintf("timeout-minutes: %d", minutes)
-	return &edit{idx, idx, []string{line}},
+	return &edit{idx, idx, []string{line}}, key.Value,
 		fmt.Sprintf("added timeout-minutes: %d to job %q", minutes, key.Value), ""
 }
 
@@ -272,15 +350,15 @@ func fixConcurrency(src *lines, root *yaml.Node, w *actionlint.Workflow) (*edit,
 			return nil, "", "empty concurrency block"
 		}
 		lastKey, lastVal := val.Content[len(val.Content)-2], val.Content[len(val.Content)-1]
-		if lastVal.Kind != yaml.ScalarNode || lastVal.Line != lastKey.Line ||
-			lastVal.Style&(yaml.LiteralStyle|yaml.FoldedStyle) != 0 {
+		if lastVal.Kind != yaml.ScalarNode || lastVal.Style&(yaml.LiteralStyle|yaml.FoldedStyle) != 0 ||
+			!endsOnLine(src, lastKey, lastVal) {
 			return nil, "", "unusual concurrency layout"
 		}
 		line := strings.Repeat(" ", lastKey.Column-1) + "cancel-in-progress: " + cancel
 		return &edit{lastKey.Line, lastKey.Line, []string{line}}, "added cancel-in-progress to the concurrency block", ""
 
-	case val.Kind == yaml.ScalarNode && val.Line == key.Line &&
-		val.Style&(yaml.LiteralStyle|yaml.FoldedStyle) == 0:
+	case val.Kind == yaml.ScalarNode && val.Style&(yaml.LiteralStyle|yaml.FoldedStyle) == 0 &&
+		endsOnLine(src, key, val):
 		// concurrency: some-group  ->  a mapping with that group.
 		idx := key.Line - 1
 		text := src.l[idx]
