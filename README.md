@@ -15,6 +15,7 @@ minutelint path/to/repo
 minutelint .github/workflows/ci.yml --format json
 minutelint fix --dry-run          # shows the ML001/ML002 fixes as a diff
 minutelint fix                    # applies them
+minutelint history --repo owner/name   # what the last 30 days of runs cost
 ```
 
 ```
@@ -27,6 +28,32 @@ testdata/bad/ML002.yml:4:3: warning ML002 workflow runs on pull_request but has 
 
 Flags: `--format text|json|sarif|github`, `--fail-on error|warning|info|none`
 (default `warning`), `--config`, `--color auto|always|never`, `--list-rules`.
+
+### History
+
+`minutelint history --repo owner/name` reads the repo's recent runs from the
+GitHub API (read-only, token from `GITHUB_TOKEN` or `GH_TOKEN`). It shows
+minutes and estimated cost per workflow, runner and job, and how much went
+to runs that ML001, ML002 or ML003 would have prevented. This is from the
+synthetic test fixture, not a real repo:
+
+```
+$ minutelint history --repo octo/app
+octo/app, last 30 days (2026-11-15 to 2026-12-15)
+7 runs, 15 jobs, 486 billable minutes, about $4.63
+...
+Waste                                        Count  Minutes  Est. cost  Fix
+PR runs that kept going after a newer push   1      9        $0.05      ML002: concurrency with cancel-in-progress
+Jobs that ran into the 6-hour cap            1      330      $1.98      ML001: set timeout-minutes
+Push runs of a commit that also ran as a PR  1      19       $0.11      ML003: limit push to your default branch
+...
+Fixing ML002, ML001 and ML003 would save about 358 minutes / $2.15 a month.
+```
+
+The dollar figures are estimates at GitHub's list prices. They can't see
+your plan's included minutes, and prices change. See
+[docs/history.md](docs/history.md) for what each number means and what it
+can't tell you.
 
 ### Autofix
 

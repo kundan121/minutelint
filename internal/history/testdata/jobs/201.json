@@ -1,0 +1,9 @@
+{
+  "total_count": 4,
+  "jobs": [
+    {"id": 2011, "run_id": 201, "name": "build-mac", "status": "completed", "conclusion": "success", "started_at": "2026-12-01T13:00:00Z", "completed_at": "2026-12-01T13:30:00Z", "labels": ["macos-14"], "run_attempt": 1, "runner_name": "GitHub Actions 2011", "html_url": "https://github.com/octo/app/actions/runs/201/job/2011"},
+    {"id": 2012, "run_id": 201, "name": "build-win", "status": "completed", "conclusion": "success", "started_at": "2026-12-01T13:00:00Z", "completed_at": "2026-12-01T13:10:00Z", "labels": ["windows-latest"], "run_attempt": 1, "runner_name": "GitHub Actions 2012", "html_url": "https://github.com/octo/app/actions/runs/201/job/2012"},
+    {"id": 2013, "run_id": 201, "name": "big", "status": "completed", "conclusion": "success", "started_at": "2026-12-01T13:00:00Z", "completed_at": "2026-12-01T13:05:00Z", "labels": ["ubuntu-latest-16-cores"], "run_attempt": 1, "runner_name": "GitHub Actions 2013", "html_url": "https://github.com/octo/app/actions/runs/201/job/2013"},
+    {"id": 2014, "run_id": 201, "name": "notify", "status": "completed", "conclusion": "skipped", "started_at": "2026-12-01T13:31:00Z", "completed_at": "2026-12-01T13:31:00Z", "labels": [], "run_attempt": 1, "runner_name": "GitHub Actions 2014", "html_url": "https://github.com/octo/app/actions/runs/201/job/2014"}
+  ]
+}

@@ -28,11 +28,13 @@ const (
 
 const usage = `Usage: minutelint [flags] [path ...]
        minutelint fix [--dry-run] [path ...]
+       minutelint history --repo owner/name [--days 30]
 
 Checks GitHub Actions workflows for wasted minutes. A path can be a repo
 (its .github/workflows is used), a directory of workflow files, or a file.
-The default path is the current directory. "minutelint fix -h" explains
-the fix command (to check a directory called fix, write ./fix).
+The default path is the current directory. "minutelint fix -h" and
+"minutelint history -h" explain the other commands (to check a directory
+called fix or history, write ./fix or ./history).
 
 Exit codes: 0 no findings at or above --fail-on, 1 findings, 2 usage error.
 
@@ -46,6 +48,9 @@ func main() {
 func run(args []string, stdout, stderr io.Writer) int {
 	if len(args) > 0 && args[0] == "fix" {
 		return runFix(args[1:], stdout, stderr)
+	}
+	if len(args) > 0 && args[0] == "history" {
+		return runHistory(args[1:], stdout, stderr)
 	}
 	fs := flag.NewFlagSet("minutelint", flag.ContinueOnError)
 	fs.SetOutput(stderr)

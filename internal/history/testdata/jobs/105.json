@@ -1,0 +1,7 @@
+{
+  "total_count": 2,
+  "jobs": [
+    {"id": 1051, "run_id": 105, "name": "test", "status": "completed", "conclusion": "failure", "started_at": "2026-12-01T12:00:00Z", "completed_at": "2026-12-01T12:07:00Z", "labels": ["ubuntu-latest"], "run_attempt": 1, "runner_name": "GitHub Actions 1051", "html_url": "https://github.com/octo/app/actions/runs/105/job/1051"},
+    {"id": 1052, "run_id": 105, "name": "test", "status": "completed", "conclusion": "success", "started_at": "2026-12-01T12:10:00Z", "completed_at": "2026-12-01T12:16:00Z", "labels": ["ubuntu-latest"], "run_attempt": 2, "runner_name": "GitHub Actions 1052", "html_url": "https://github.com/octo/app/actions/runs/105/job/1052"}
+  ]
+}

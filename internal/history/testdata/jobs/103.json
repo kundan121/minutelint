@@ -1,0 +1,6 @@
+{
+  "total_count": 1,
+  "jobs": [
+    {"id": 1031, "run_id": 103, "name": "test", "status": "completed", "conclusion": "success", "started_at": "2026-12-01T10:11:00Z", "completed_at": "2026-12-01T10:30:00Z", "labels": ["ubuntu-latest"], "run_attempt": 1, "runner_name": "GitHub Actions 1031", "html_url": "https://github.com/octo/app/actions/runs/103/job/1031"}
+  ]
+}

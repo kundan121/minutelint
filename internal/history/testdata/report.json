@@ -1,0 +1,171 @@
+{
+  "repo": "octo/app",
+  "since": "2026-11-15T00:00:00Z",
+  "until": "2026-12-15T00:00:00Z",
+  "runs": 7,
+  "jobs": 15,
+  "incomplete_runs": 1,
+  "minutes": 486,
+  "est_usd": 4.629999999999998,
+  "workflows": [
+    {
+      "name": "Nightly",
+      "path": ".github/workflows/nightly.yml",
+      "runs": 1,
+      "minutes": 361,
+      "est_usd": 2.16
+    },
+    {
+      "name": "Release",
+      "path": ".github/workflows/release.yml",
+      "runs": 1,
+      "minutes": 45,
+      "est_usd": 1.99
+    },
+    {
+      "name": "CI",
+      "path": ".github/workflows/ci.yml",
+      "runs": 5,
+      "minutes": 80,
+      "est_usd": 0.48000000000000004
+    }
+  ],
+  "runners": [
+    {
+      "kind": "linux",
+      "minutes": 445,
+      "usd_per_minute": 0.006,
+      "est_usd": 2.6699999999999995
+    },
+    {
+      "kind": "macos",
+      "minutes": 30,
+      "usd_per_minute": 0.062,
+      "est_usd": 1.8599999999999999
+    },
+    {
+      "kind": "windows",
+      "minutes": 10,
+      "usd_per_minute": 0.01,
+      "est_usd": 0.1
+    },
+    {
+      "kind": "self-hosted",
+      "minutes": 1,
+      "usd_per_minute": 0,
+      "est_usd": 0
+    }
+  ],
+  "top_jobs": [
+    {
+      "workflow": "Nightly",
+      "job": "soak",
+      "runs": 1,
+      "minutes": 360,
+      "est_usd": 2.16
+    },
+    {
+      "workflow": "CI",
+      "job": "test",
+      "runs": 6,
+      "minutes": 73,
+      "est_usd": 0.438
+    },
+    {
+      "workflow": "Release",
+      "job": "build-mac",
+      "runs": 1,
+      "minutes": 30,
+      "est_usd": 1.8599999999999999
+    },
+    {
+      "workflow": "Release",
+      "job": "build-win",
+      "runs": 1,
+      "minutes": 10,
+      "est_usd": 0.1
+    },
+    {
+      "workflow": "CI",
+      "job": "lint",
+      "runs": 2,
+      "minutes": 7,
+      "est_usd": 0.042
+    },
+    {
+      "workflow": "Release",
+      "job": "big",
+      "runs": 1,
+      "minutes": 5,
+      "est_usd": 0.03
+    },
+    {
+      "workflow": "Nightly",
+      "job": "report",
+      "runs": 1,
+      "minutes": 1,
+      "est_usd": 0
+    }
+  ],
+  "waste": [
+    {
+      "key": "superseded",
+      "title": "PR runs that kept going after a newer push",
+      "rule": "ML002",
+      "count": 1,
+      "minutes": 9,
+      "est_usd": 0.054
+    },
+    {
+      "key": "timeout-cap",
+      "title": "Jobs that ran into the 6-hour cap",
+      "rule": "ML001",
+      "count": 1,
+      "minutes": 330,
+      "est_usd": 1.98
+    },
+    {
+      "key": "push-and-pr",
+      "title": "Push runs of a commit that also ran as a PR",
+      "rule": "ML003",
+      "count": 1,
+      "minutes": 19,
+      "est_usd": 0.114
+    },
+    {
+      "key": "re-runs",
+      "title": "Earlier attempts of re-run jobs",
+      "count": 1,
+      "minutes": 7,
+      "est_usd": 0.042
+    },
+    {
+      "key": "cancelled",
+      "title": "Cancelled runs (minutes already spent)",
+      "count": 1,
+      "minutes": 5,
+      "est_usd": 0.03
+    }
+  ],
+  "fixable_per_month": {
+    "rules": [
+      "ML002",
+      "ML001",
+      "ML003"
+    ],
+    "minutes": 358,
+    "est_usd": 2.1479999999999997
+  },
+  "jobs_with_guessed_runner": 1,
+  "rates_usd_per_minute": {
+    "linux": 0.006,
+    "linux-1-core": 0.002,
+    "linux-arm64": 0.005,
+    "macos": 0.062,
+    "self-hosted": 0,
+    "windows": 0.01,
+    "windows-arm64": 0.01
+  },
+  "rates_source": "https://docs.github.com/en/billing/reference/actions-runner-pricing",
+  "rates_checked": "2026-12-15"
+}

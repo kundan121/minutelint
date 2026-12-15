@@ -1,0 +1,35 @@
+octo/app, last 30 days (2026-11-15 to 2026-12-15)
+7 runs, 15 jobs, 486 billable minutes, about $4.63
+(1 run still in progress was left out)
+
+Workflow  Runs  Minutes  Est. cost
+Nightly   1     361      $2.16
+Release   1     45       $1.99
+CI        5     80       $0.48
+
+Runner       Minutes  Per minute  Est. cost
+linux        445      $0.006      $2.67
+macos        30       $0.062      $1.86
+windows      10       $0.01       $0.10
+self-hosted  1        $0          $0.00
+
+Top jobs             Runs  Minutes  Est. cost
+Nightly / soak       1     360      $2.16
+CI / test            6     73       $0.44
+Release / build-mac  1     30       $1.86
+Release / build-win  1     10       $0.10
+CI / lint            2     7        $0.04
+Release / big        1     5        $0.03
+Nightly / report     1     1        $0.00
+
+Waste                                        Count  Minutes  Est. cost  Fix
+PR runs that kept going after a newer push   1      9        $0.05      ML002: concurrency with cancel-in-progress
+Jobs that ran into the 6-hour cap            1      330      $1.98      ML001: set timeout-minutes
+Push runs of a commit that also ran as a PR  1      19       $0.11      ML003: limit push to your default branch
+Earlier attempts of re-run jobs              1      7        $0.04      -
+Cancelled runs (minutes already spent)       1      5        $0.03      -
+
+Fixing ML002, ML001 and ML003 would save about 358 minutes / $2.15 a month.
+Run minutelint on the repo to find where.
+1 job ran on a runner I couldn't price exactly (a larger or custom runner); it's priced as the standard runner for its OS.
+Costs are estimates at GitHub's list prices (https://docs.github.com/en/billing/reference/actions-runner-pricing, checked 2026-12-15). They ignore your plan's included minutes and any discounts.
