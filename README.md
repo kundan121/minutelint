@@ -200,7 +200,7 @@ want before applying.
   only shows about 10 annotations of each level per step, so on a big repo
   SARIF is the better choice.
 
-Both print paths relative to the current directory, so run minutelint from
+minutelint prints paths relative to the current directory, so run it from
 the repo root for the paths to line up with the files GitHub knows about.
 
 ## FAQ
@@ -209,11 +209,9 @@ the repo root for the paths to line up with the files GitHub knows about.
 actionlint finds mistakes: bad syntax, wrong types, broken expressions.
 zizmor finds security problems. minutelint finds workflows that are valid
 and safe but spend more minutes than they need to. A timeout rule was asked
-for in actionlint
-([rhysd/actionlint#49](https://github.com/rhysd/actionlint/issues/49)), and
-the maintainer felt it was too opinionated for actionlint, which is fair;
-that's the gap this fills. I run
-all three. minutelint uses actionlint's parser.
+for in actionlint ([rhysd/actionlint#49](https://github.com/rhysd/actionlint/issues/49)),
+and the maintainer felt it was too opinionated for actionlint, which is fair;
+that's the gap this fills. minutelint uses actionlint's parser.
 
 **Don't ghalint and sisakulint already check timeouts?**
 Yes, they both have a timeout rule, and if that's all you need they're good
