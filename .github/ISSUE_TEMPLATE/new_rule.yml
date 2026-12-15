@@ -1,0 +1,20 @@
+name: Rule idea
+description: Suggest a new check for wasted minutes
+labels: [rule-idea]
+body:
+  - type: textarea
+    id: pattern
+    attributes:
+      label: What wastes minutes
+      description: The workflow pattern, and roughly how many minutes or runs it costs.
+    validations:
+      required: true
+  - type: textarea
+    id: example
+    attributes:
+      label: Example workflow
+      render: yaml
+  - type: textarea
+    id: fix
+    attributes:
+      label: What the fix looks like
