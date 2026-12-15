@@ -1,0 +1,52 @@
+name: action-check
+
+# Runs the published action the way users do (pinned to a release tag) on
+# Linux, macOS and Windows. Only runs when the action or its install script
+# changes, or by hand, because the macOS and Windows minutes cost more.
+on:
+  pull_request:
+    paths:
+      - action.yml
+      - scripts/action-install.sh
+      - .github/workflows/action-check.yml
+  workflow_dispatch:
+
+concurrency:
+  group: action-check-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+env:
+  # Bump this after each release.
+  WANT_VERSION: 0.1.0-rc1
+
+jobs:
+  pinned:
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, macos-latest, windows-latest]
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v5
+      # A remote ref, not ./, so the action has to work out the version
+      # from its own ref and download that release.
+      - uses: kundan121/minutelint@v0.1.0-rc1
+        with:
+          args: testdata/good
+      - name: Check the version it installed
+        shell: bash
+        run: |
+          got=$(minutelint -version)
+          echo "$got"
+          [ "$got" = "minutelint $WANT_VERSION" ]
+      - name: Findings fail the step
+        shell: bash
+        run: |
+          code=0
+          minutelint testdata/bad > /dev/null || code=$?
+          echo "exit $code"
+          [ "$code" = 1 ]
