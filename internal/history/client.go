@@ -36,6 +36,15 @@ type Run struct {
 	CreatedAt    time.Time `json:"created_at"`
 	UpdatedAt    time.Time `json:"updated_at"`
 	RunStartedAt time.Time `json:"run_started_at"`
+	// HeadRepository is where the head commit lives: the repo itself for
+	// pushes and same-repo PRs, the fork for fork PRs.
+	HeadRepository RepoRef `json:"head_repository"`
+}
+
+// RepoRef identifies a repository.
+type RepoRef struct {
+	ID       int64  `json:"id"`
+	FullName string `json:"full_name"`
 }
 
 // Job is the part of a job we use.

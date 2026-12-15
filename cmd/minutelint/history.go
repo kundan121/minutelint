@@ -102,7 +102,7 @@ func runHistory(args []string, stdout, stderr io.Writer) int {
 		return exitUsage
 	}
 	if len(runs) >= *maxRuns {
-		fmt.Fprintf(stderr, "minutelint: stopped at %d runs (--max-runs); totals cover only those\n", len(runs))
+		fmt.Fprintf(stderr, "minutelint: stopped at %d runs (--max-runs); totals cover only those, and the monthly saving is scaled from the full %d days, so it comes out low\n", len(runs), *days)
 	}
 	rep := history.Analyze(runs, jobs, history.Options{
 		Repo: owner + "/" + name, Since: since, Until: until,

@@ -75,7 +75,7 @@ func TestHistoryJSONAndFlags(t *testing.T) {
 		t.Errorf("stdout:\n%s", out)
 	}
 	code, _, errOut = runCLI(t, "history", "--repo", "octo/app", "--api-url", srv.URL, "--quiet", "--max-runs", "3")
-	if code != 0 || !strings.Contains(errOut, "stopped at 3 runs") {
+	if code != 0 || !strings.Contains(errOut, "stopped at 3 runs") || !strings.Contains(errOut, "comes out low") {
 		t.Errorf("max-runs: code %d, stderr %q", code, errOut)
 	}
 }

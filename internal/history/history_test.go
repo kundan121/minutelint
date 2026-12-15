@@ -80,6 +80,9 @@ func collectFixture(t *testing.T) *Report {
 	if err != nil {
 		t.Fatal(err)
 	}
+	if runs[0].HeadRepository != (RepoRef{ID: 1, FullName: "octo/app"}) {
+		t.Errorf("head_repository = %+v", runs[0].HeadRepository)
+	}
 	// 1 page of runs + 7 job lists (the in-progress run is skipped).
 	if *calls != 8 || c.Requests != 8 || progressed != 7 {
 		t.Errorf("calls %d, requests %d, progress %d", *calls, c.Requests, progressed)
@@ -206,6 +209,124 @@ func TestScaledSaving(t *testing.T) {
 	}
 	if !strings.Contains(b.String(), "(scaled from 10 days)") {
 		t.Errorf("got:\n%s", b.String())
+	}
+}
+
+// Helpers for small in-code fixtures. Times are minutes after base.
+var base = time.Date(2026, 12, 1, 10, 0, 0, 0, time.UTC)
+
+func at(m int) time.Time { return base.Add(time.Duration(m) * time.Minute) }
+
+type fx struct {
+	runs []Run
+	jobs map[int64][]Job
+}
+
+// run adds a completed run with one job that ran from start to end
+// (minutes after base) on labels.
+func (f *fx) run(id int64, event string, repo int64, branch, sha string, created, start, end int, labels ...string) {
+	if len(labels) == 0 {
+		labels = []string{"ubuntu-latest"}
+	}
+	f.runs = append(f.runs, Run{
+		ID: id, Name: "CI", WorkflowID: 1, Event: event, Status: "completed", Conclusion: "success",
+		HeadBranch: branch, HeadSHA: sha, RunAttempt: 1, HeadRepository: RepoRef{ID: repo},
+		CreatedAt: at(created), UpdatedAt: at(end),
+	})
+	if f.jobs == nil {
+		f.jobs = map[int64][]Job{}
+	}
+	s, e := at(start), at(end)
+	f.jobs[id] = append(f.jobs[id], Job{ID: id * 10, RunID: id, Name: "test", Conclusion: "success", StartedAt: &s, CompletedAt: &e, Labels: labels, RunAttempt: 1})
+}
+
+func (f *fx) analyze() map[string]WasteBucket {
+	r := Analyze(f.runs, f.jobs, Options{Since: since, Until: until, FixTimeoutMinutes: 30})
+	out := map[string]WasteBucket{}
+	for _, b := range r.Waste {
+		out[b.Key] = b
+	}
+	return out
+}
+
+// Two forks that both push to a branch called patch-1 are two different
+// PRs; one doesn't supersede the other.
+func TestSupersededForksShareBranchName(t *testing.T) {
+	var f fx
+	f.run(1, "pull_request", 10, "patch-1", "a1", 0, 0, 30)   // fork A
+	f.run(2, "pull_request", 20, "patch-1", "b1", 10, 10, 20) // fork B, same branch name
+	if b := f.analyze()[WasteSuperseded]; b.Count != 0 || b.Minutes != 0 {
+		t.Errorf("forks: superseded = %+v, want nothing", b)
+	}
+	// A newer push to fork A's own PR does supersede run 1: 10:20-10:30.
+	f.run(3, "pull_request", 10, "patch-1", "a2", 20, 20, 25)
+	if b := f.analyze()[WasteSuperseded]; b.Count != 1 || b.Minutes != 10 {
+		t.Errorf("same fork: superseded = %+v, want 1 run / 10 min", b)
+	}
+}
+
+func TestDuplicateSkipsMergePush(t *testing.T) {
+	var f fx
+	// Fast-forward merge: the push to main has the PR head's SHA.
+	f.run(1, "pull_request", 1, "feat", "x", 0, 0, 10)
+	f.run(2, "push", 1, "main", "x", 20, 20, 32)
+	// A fork PR from its own main, fast-forwarded into ours.
+	f.run(3, "pull_request", 20, "main", "z", 0, 0, 10)
+	f.run(4, "push", 1, "main", "z", 20, 20, 32)
+	if b := f.analyze()[WasteDuplicate]; b.Count != 0 {
+		t.Errorf("merge pushes: duplicate = %+v, want nothing", b)
+	}
+	// A push to the PR's own branch is the real duplicate.
+	f.run(5, "pull_request", 1, "feat", "y", 40, 40, 50)
+	f.run(6, "push", 1, "feat", "y", 40, 40, 47)
+	if b := f.analyze()[WasteDuplicate]; b.Count != 1 || b.Minutes != 7 {
+		t.Errorf("branch push: duplicate = %+v, want 1 run / 7 min", b)
+	}
+}
+
+// A job is never saved twice: timeout savings leave out minutes the
+// superseded or duplicate bucket already counts.
+func TestSavingsDontDoubleCount(t *testing.T) {
+	for _, tc := range []struct {
+		name                string
+		supersededAt        int
+		superseded, timeout int
+	}{
+		// Stuck job superseded at minute 10: cancel-in-progress alone saves
+		// 350 and leaves 10, which a 30-minute timeout wouldn't cut.
+		{"early", 10, 350, 0},
+		// Superseded at 300: 60 from ML002, then 300-30 from ML001.
+		{"late", 300, 60, 270},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			var f fx
+			f.run(1, "pull_request", 1, "feat", "a", 0, 0, 360)
+			f.run(2, "pull_request", 1, "feat", "b", tc.supersededAt, tc.supersededAt, tc.supersededAt+5)
+			w := f.analyze()
+			if w[WasteSuperseded].Minutes != tc.superseded || w[WasteTimeout].Minutes != tc.timeout {
+				t.Errorf("superseded %d, timeout %d; want %d, %d", w[WasteSuperseded].Minutes, w[WasteTimeout].Minutes, tc.superseded, tc.timeout)
+			}
+			if got := w[WasteSuperseded].Minutes + w[WasteTimeout].Minutes; got > 360 {
+				t.Errorf("saved %d minutes from a 360-minute job", got)
+			}
+		})
+	}
+	// A duplicate push run that hit the cap: ML003 saves all of it.
+	var f fx
+	f.run(1, "pull_request", 1, "feat", "a", 0, 0, 10)
+	f.run(2, "push", 1, "feat", "a", 0, 0, 360)
+	w := f.analyze()
+	if w[WasteDuplicate].Minutes != 360 || w[WasteTimeout].Minutes != 0 || w[WasteTimeout].Count != 0 {
+		t.Errorf("duplicate %+v, timeout %+v", w[WasteDuplicate], w[WasteTimeout])
+	}
+}
+
+// Self-hosted jobs have a 5-day cap, so a 6-hour one isn't a timeout sign.
+func TestTimeoutSkipsSelfHosted(t *testing.T) {
+	var f fx
+	f.run(1, "schedule", 1, "main", "a", 0, 0, 360, "self-hosted", "linux")
+	if b := f.analyze()[WasteTimeout]; b.Count != 0 || b.Minutes != 0 {
+		t.Errorf("timeout = %+v, want nothing", b)
 	}
 }
 

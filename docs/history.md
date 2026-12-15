@@ -43,15 +43,24 @@ run, so without a token keep `--days` small or set `--max-runs`.
 
 | Bucket | What counts | Fixed by |
 |---|---|---|
-| PR runs that kept going after a newer push | A `pull_request` run still going when a run for a newer commit on the same branch started. Counts the minutes after the newer run started. | [ML002](rules/ML002.md) |
-| Jobs that ran into the 6-hour cap | Jobs that ran 355 minutes or more, which almost certainly means no `timeout-minutes`. Counts the minutes beyond `fix-timeout-minutes` (default 30). | [ML001](rules/ML001.md) |
-| Push runs of a commit that also ran as a PR | The same workflow ran the same commit for both `push` and `pull_request`. Counts the push run. | [ML003](rules/ML003.md) |
+| PR runs that kept going after a newer push | A `pull_request` run still going when a run for a newer commit on the same branch of the same head repo started (so two forks that both use `patch-1` don't count against each other). Counts the minutes after the newer run started. | [ML002](rules/ML002.md) |
+| Jobs that ran into the 6-hour cap | Jobs on GitHub-hosted runners that ran 355 minutes or more, which almost certainly means no `timeout-minutes`. Counts the minutes beyond `fix-timeout-minutes` (default 30). That's an upper bound: a job that really needs an hour would need a bigger timeout. Self-hosted jobs are left out, since their cap is 5 days. | [ML001](rules/ML001.md) |
+| Push runs of a commit that also ran as a PR | The same workflow ran the same commit for `push` and `pull_request`, from the same branch of the same repo. Counts the push run. The push to your default branch after a fast-forward or rebase merge doesn't count, since it would still run after the fix. | [ML003](rules/ML003.md) |
 | Earlier attempts of re-run jobs | Jobs from attempts before the last one. Usually flaky tests. | no rule |
 | Cancelled runs | Minutes spent by runs that ended up cancelled. | no rule |
 
 The last line adds up the rule-backed buckets and scales them to a 30-day
 month: "Fixing ML002, ML001 and ML003 would save about X minutes / $Y a
 month". Run `minutelint` on the repo to see where those rules fire.
+
+A job's minutes are only saved once. If a stuck PR job was superseded, the
+timeout bucket counts only what's left after the superseded minutes, and a
+duplicate push run counts in full under ML003 and not again under ML001. The
+re-run and cancelled buckets are for information and can overlap with the
+others; they aren't in the saving line.
+
+If `--max-runs` stops collection early, the saving is still scaled from the
+full `--days` window, so it comes out low. history warns when that happens.
 
 ## What it can't tell you
 
@@ -68,3 +77,5 @@ Please read the numbers as estimates.
   repos get cut off. history says so when it stops early.
 - Buckets are heuristics. A job that legitimately runs for 6 hours lands in
   the timeout bucket.
+- Larger runners are priced as standard runners, so their cost comes out
+  low. `--rates` can't target a single larger-runner label yet.

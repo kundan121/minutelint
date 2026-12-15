@@ -238,53 +238,59 @@ func Analyze(runs []Run, jobs map[int64][]Job, opts Options) *Report {
 	}
 
 	// Final-attempt jobs only, for the per-run buckets; earlier attempts
-	// go to re-runs.
-	final := func(r Run) []pricedJob {
-		var out []pricedJob
-		for _, p := range priced[r.ID] {
+	// go to re-runs. Returns indexes into priced[r.ID].
+	final := func(r Run) []int {
+		var out []int
+		for i, p := range priced[r.ID] {
 			if p.RunAttempt == 0 || p.RunAttempt >= r.RunAttempt {
-				out = append(out, p)
+				out = append(out, i)
 			}
 		}
 		return out
 	}
+
+	// claimed is how many of a job's minutes a rule-backed bucket already
+	// counts, so the timeout bucket doesn't count them again.
+	type jobRef struct {
+		run int64
+		i   int
+	}
+	claimed := map[jobRef]int{}
 
 	for _, r := range done {
 		for _, p := range priced[r.ID] {
 			if p.RunAttempt > 0 && p.RunAttempt < r.RunAttempt && p.minutes > 0 {
 				add(WasteRerun, p.minutes, p.cost)
 			}
-			if p.minutes >= capMinutes {
-				saved := p.minutes - opts.FixTimeoutMinutes
-				if saved < 0 {
-					saved = 0
-				}
-				add(WasteTimeout, saved, float64(saved)*rates[p.kind])
-			}
 		}
 		if r.Conclusion == "cancelled" {
 			var m int
 			var c float64
-			for _, p := range final(r) {
-				m += p.minutes
-				c += p.cost
+			for _, i := range final(r) {
+				m += priced[r.ID][i].minutes
+				c += priced[r.ID][i].cost
 			}
 			add(WasteCancelled, m, c)
 		}
 	}
 
+	isPR := func(r Run) bool { return r.Event == "pull_request" || r.Event == "pull_request_target" }
+
 	// Superseded: a PR run still going when a newer commit's run of the
-	// same workflow on the same branch started. With cancel-in-progress the
-	// minutes after that point wouldn't have been spent.
+	// same workflow on the same branch of the same head repo started.
+	// cancel-in-progress keyed on github.ref is per PR, so two forks that
+	// both use "patch-1" are different groups. With it, the minutes after
+	// that point wouldn't have been spent.
 	type group struct {
-		wf     int64
-		branch string
-		event  string
+		wf       int64
+		headRepo int64
+		branch   string
+		event    string
 	}
 	groups := map[group][]Run{}
 	for _, r := range done {
-		if r.Event == "pull_request" || r.Event == "pull_request_target" {
-			k := group{r.WorkflowID, r.HeadBranch, r.Event}
+		if isPR(r) {
+			k := group{r.WorkflowID, r.HeadRepository.ID, r.HeadBranch, r.Event}
 			groups[k] = append(groups[k], r)
 		}
 	}
@@ -306,7 +312,8 @@ func Analyze(runs []Run, jobs map[int64][]Job, opts Options) *Report {
 			}
 			var m int
 			var c float64
-			for _, p := range final(r) {
+			for _, i := range final(r) {
+				p := priced[r.ID][i]
 				if p.StartedAt == nil || p.CompletedAt == nil || p.minutes == 0 || !p.CompletedAt.After(next.CreatedAt) {
 					continue
 				}
@@ -315,6 +322,7 @@ func Analyze(runs []Run, jobs map[int64][]Job, opts Options) *Report {
 					from = next.CreatedAt
 				}
 				jm := min(ceilMinutes(p.CompletedAt.Sub(from)), p.minutes)
+				claimed[jobRef{r.ID, i}] += jm
 				m += jm
 				c += float64(jm) * rates[p.kind]
 			}
@@ -324,9 +332,12 @@ func Analyze(runs []Run, jobs map[int64][]Job, opts Options) *Report {
 		}
 	}
 
-	// Duplicates: the same commit ran as both push and pull_request for the
-	// same workflow. ML003 suggests limiting push, so the push run is the
-	// waste.
+	// Duplicates: a push run of a commit that also ran as a pull_request
+	// for the same workflow, from the same branch of the same repo. ML003
+	// suggests limiting push to the default branch, so that push run is the
+	// waste. A push to main after a fast-forward or rebase merge has the
+	// PR's SHA but a different branch; it would still run after the fix,
+	// so it doesn't count.
 	type shaKey struct {
 		wf  int64
 		sha string
@@ -339,25 +350,47 @@ func Analyze(runs []Run, jobs map[int64][]Job, opts Options) *Report {
 		}
 	}
 	for _, rs := range bySHA {
-		hasPR := false
 		for _, r := range rs {
-			if r.Event == "pull_request" || r.Event == "pull_request_target" {
-				hasPR = true
+			if r.Event != "push" || runMin[r.ID] == 0 {
+				continue
 			}
-		}
-		if !hasPR {
-			continue
-		}
-		for _, r := range rs {
-			if r.Event == "push" && runMin[r.ID] > 0 {
-				var m int
-				var c float64
-				for _, p := range final(r) {
-					m += p.minutes
-					c += p.cost
+			dup := false
+			for _, pr := range rs {
+				if isPR(pr) && pr.HeadBranch == r.HeadBranch && pr.HeadRepository.ID == r.HeadRepository.ID {
+					dup = true
+					break
 				}
-				add(WasteDuplicate, m, c)
 			}
+			if !dup {
+				continue
+			}
+			var m int
+			var c float64
+			for _, i := range final(r) {
+				p := priced[r.ID][i]
+				claimed[jobRef{r.ID, i}] += p.minutes
+				m += p.minutes
+				c += p.cost
+			}
+			add(WasteDuplicate, m, c)
+		}
+	}
+
+	// Timeout: jobs that ran into GitHub's 6-hour cap. A timeout would have
+	// stopped them at FixTimeoutMinutes. Minutes the superseded or duplicate
+	// bucket already counts are left out, so one job is never saved twice.
+	// Self-hosted jobs are left out: their cap is 5 days, so 6 hours isn't
+	// a sign of a missing timeout, and they cost nothing here anyway.
+	for _, r := range done {
+		for i, p := range priced[r.ID] {
+			if p.minutes < capMinutes || p.kind == KindSelfHosted {
+				continue
+			}
+			saved := p.minutes - claimed[jobRef{r.ID, i}] - opts.FixTimeoutMinutes
+			if saved <= 0 {
+				continue
+			}
+			add(WasteTimeout, saved, float64(saved)*rates[p.kind])
 		}
 	}
 
