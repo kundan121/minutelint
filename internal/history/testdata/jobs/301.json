@@ -1,0 +1,8 @@
+{
+  "total_count": 3,
+  "jobs": [
+    {"id": 3011, "run_id": 301, "name": "soak", "status": "completed", "conclusion": "cancelled", "started_at": "2026-12-02T00:00:00Z", "completed_at": "2026-12-02T06:00:00Z", "labels": ["ubuntu-latest"], "run_attempt": 1, "runner_name": "GitHub Actions 3011", "html_url": "https://github.com/octo/app/actions/runs/301/job/3011"},
+    {"id": 3012, "run_id": 301, "name": "deploy", "status": "completed", "conclusion": "skipped", "started_at": null, "completed_at": null, "labels": ["self-hosted", "linux"], "run_attempt": 1, "runner_name": "GitHub Actions 3012", "html_url": "https://github.com/octo/app/actions/runs/301/job/3012"},
+    {"id": 3013, "run_id": 301, "name": "report", "status": "completed", "conclusion": "success", "started_at": "2026-12-02T06:00:10Z", "completed_at": "2026-12-02T06:00:50Z", "labels": ["self-hosted", "linux"], "run_attempt": 1, "runner_name": "GitHub Actions 3013", "html_url": "https://github.com/octo/app/actions/runs/301/job/3013"}
+  ]
+}
