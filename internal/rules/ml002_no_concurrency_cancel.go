@@ -77,9 +77,15 @@ func (r *noConcurrencyCancelRule) Check(f *load.File, _ Settings) []Finding {
 	}
 
 	if w.Concurrency != nil {
-		return []Finding{r.at(f, w.Concurrency.Pos,
-			"concurrency is set but cancel-in-progress is not true, so superseded PR runs keep running")}
+		fd := r.at(f, w.Concurrency.Pos,
+			"concurrency is set but cancel-in-progress is not true, so superseded PR runs keep running")
+		// minutelint fix adds a missing cancel-in-progress, but leaves an
+		// explicit false alone.
+		fd.FixAvailable = w.Concurrency.CancelInProgress == nil
+		return []Finding{fd}
 	}
-	return []Finding{r.at(f, pr.Hook.Pos,
-		"workflow runs on %s but has no concurrency group with cancel-in-progress: true", pr.Hook.Value)}
+	fd := r.at(f, pr.Hook.Pos,
+		"workflow runs on %s but has no concurrency group with cancel-in-progress: true", pr.Hook.Value)
+	fd.FixAvailable = true
+	return []Finding{fd}
 }

@@ -108,6 +108,7 @@ func (c *Config) init() error {
 		"matrix-max-jobs":       c.Settings.MatrixMaxJobs,
 		"max-timeout-minutes":   c.Settings.MaxTimeoutMinutes,
 		"schedule-min-interval": c.Settings.ScheduleMinInterval,
+		"fix-timeout-minutes":   c.Settings.FixTimeoutMinutes,
 	} {
 		if v != nil && *v < 1 {
 			return fmt.Errorf("settings.%s: must be at least 1, got %d", name, *v)
@@ -169,6 +170,7 @@ type SettingsConfig struct {
 	MatrixMaxJobs       *int `yaml:"matrix-max-jobs"`
 	MaxTimeoutMinutes   *int `yaml:"max-timeout-minutes"`
 	ScheduleMinInterval *int `yaml:"schedule-min-interval"`
+	FixTimeoutMinutes   *int `yaml:"fix-timeout-minutes"`
 }
 
 // RuleSettings returns the rule thresholds: defaults overlaid with the
@@ -186,6 +188,9 @@ func (c *Config) RuleSettings() rules.Settings {
 	}
 	if v := c.Settings.ScheduleMinInterval; v != nil {
 		s.ScheduleMinInterval = *v
+	}
+	if v := c.Settings.FixTimeoutMinutes; v != nil {
+		s.FixTimeoutMinutes = *v
 	}
 	return s
 }

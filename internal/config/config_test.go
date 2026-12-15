@@ -115,13 +115,13 @@ func TestFindAndLoad(t *testing.T) {
 }
 
 func TestSettings(t *testing.T) {
-	c, err := Parse([]byte("settings:\n  matrix-max-jobs: 20\n  schedule-min-interval: 30\n"))
+	c, err := Parse([]byte("settings:\n  matrix-max-jobs: 20\n  schedule-min-interval: 30\n  fix-timeout-minutes: 45\n"))
 	if err != nil {
 		t.Fatal(err)
 	}
 	s := c.RuleSettings()
 	def := rules.DefaultSettings()
-	if s.MatrixMaxJobs != 20 || s.ScheduleMinInterval != 30 || s.MaxTimeoutMinutes != def.MaxTimeoutMinutes {
+	if s.MatrixMaxJobs != 20 || s.ScheduleMinInterval != 30 || s.FixTimeoutMinutes != 45 || s.MaxTimeoutMinutes != def.MaxTimeoutMinutes {
 		t.Errorf("settings = %+v", s)
 	}
 	c, err = Parse([]byte("settings:\n  max-timeout-minutes: 240\n"))

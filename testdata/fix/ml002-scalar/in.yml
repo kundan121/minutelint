@@ -1,0 +1,8 @@
+on: pull_request
+concurrency: "ci-${{ github.ref }}" # one at a time
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - run: make test

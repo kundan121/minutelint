@@ -13,6 +13,8 @@ minutelint tells you what it costs.
 minutelint                      # checks ./.github/workflows
 minutelint path/to/repo
 minutelint .github/workflows/ci.yml --format json
+minutelint fix --dry-run          # shows the ML001/ML002 fixes as a diff
+minutelint fix                    # applies them
 ```
 
 ```
@@ -25,6 +27,30 @@ testdata/bad/ML002.yml:4:3: warning ML002 workflow runs on pull_request but has 
 
 Flags: `--format text|json|sarif|github`, `--fail-on error|warning|info|none`
 (default `warning`), `--config`, `--color auto|always|never`, `--list-rules`.
+
+### Autofix
+
+`minutelint fix` fixes two rules and nothing else: ML001 (adds
+`timeout-minutes: 30` to the job, configurable) and ML002 (adds a
+concurrency block that cancels superseded PR runs). It adds lines and leaves
+the rest of the file byte for byte, so comments and formatting stay as they
+were; golden tests in `testdata/fix` check that. The one exception is a
+one-line `concurrency: <group>`, which becomes a block with the same group.
+Before writing, it checks that the new file parses and, apart from the
+added keys, means the same as the old one; if not, it leaves the file alone.
+Layouts it isn't sure about (flow mappings, a group spread over several
+lines) are skipped and reported.
+
+Use `--dry-run` to see the diff first. It exits 0 even when there's something
+to fix, like `gofmt -d`; plain `minutelint` is the one that fails CI or
+pre-commit on findings.
+
+A note on the ML002 fix for workflows that also run on `push` or
+`schedule`: cancel-in-progress is only true for PR runs, so pushes are never
+cancelled. But GitHub keeps only one *pending* run per concurrency group, so
+on a busy branch a queued push run can still be replaced by a newer one.
+That's usually fine for CI. For a deploy workflow, check that it's what you
+want before applying.
 
 ### Output formats
 

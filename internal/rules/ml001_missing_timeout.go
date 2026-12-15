@@ -21,8 +21,10 @@ func (r *missingTimeoutRule) Check(f *load.File, _ Settings) []Finding {
 		if j.WorkflowCall != nil || j.TimeoutMinutes != nil {
 			continue
 		}
-		out = append(out, r.at(f, j.ID.Pos,
-			"job %q has no timeout-minutes, so a stuck run can bill up to 360 minutes", j.ID.Value))
+		fd := r.at(f, j.ID.Pos,
+			"job %q has no timeout-minutes, so a stuck run can bill up to 360 minutes", j.ID.Value)
+		fd.FixAvailable = true // minutelint fix
+		out = append(out, fd)
 	}
 	return out
 }

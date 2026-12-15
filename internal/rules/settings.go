@@ -11,6 +11,9 @@ type Settings struct {
 	// ScheduleMinInterval is the shortest gap, in minutes, between scheduled
 	// runs that ML008 accepts.
 	ScheduleMinInterval int
+	// FixTimeoutMinutes is the timeout-minutes value minutelint fix adds for
+	// ML001.
+	FixTimeoutMinutes int
 }
 
 // DefaultSettings returns the built-in thresholds.
@@ -19,5 +22,6 @@ func DefaultSettings() Settings {
 		MatrixMaxJobs:       12,
 		MaxTimeoutMinutes:   120,
 		ScheduleMinInterval: 15,
+		FixTimeoutMinutes:   30,
 	}
 }

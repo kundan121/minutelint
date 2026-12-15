@@ -1,0 +1,11 @@
+on: pull_request
+# One-line form, but the quoted group carries on to the next line.
+# fix leaves this file alone.
+concurrency: "ci-${{ github.workflow }}-
+  ${{ github.ref }}"
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - run: make test
