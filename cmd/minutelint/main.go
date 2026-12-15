@@ -7,6 +7,8 @@ import (
 	"fmt"
 	"io"
 	"os"
+	"regexp"
+	"runtime/debug"
 	"slices"
 	"strings"
 
@@ -16,8 +18,28 @@ import (
 	"github.com/kundan121/minutelint/internal/rules"
 )
 
-// version is set at build time with -ldflags "-X main.version=...".
+// version is set at build time with -ldflags "-X main.version=...". Builds
+// without it, like go install ...@v0.1.0, get the module version instead.
 var version = "dev"
+
+func init() {
+	if bi, ok := debug.ReadBuildInfo(); ok {
+		version = moduleVersion(version, bi.Main.Version)
+	}
+}
+
+// releaseVersion matches tags like v0.1.0 and v0.1.0-rc1, but not
+// pseudo-versions (v0.1.1-0.20261215083000-70d1697701bf) or +dirty builds.
+var releaseVersion = regexp.MustCompile(`^v\d+\.\d+\.\d+(-[0-9A-Za-z]+)?$`)
+
+// moduleVersion returns v unless it's "dev" and mod is a release tag, in
+// which case it returns the tag without the "v", the same as a release build.
+func moduleVersion(v, mod string) string {
+	if v != "dev" || !releaseVersion.MatchString(mod) {
+		return v
+	}
+	return strings.TrimPrefix(mod, "v")
+}
 
 // Exit codes.
 const (
