@@ -210,8 +210,9 @@ actionlint finds mistakes: bad syntax, wrong types, broken expressions.
 zizmor finds security problems. minutelint finds workflows that are valid
 and safe but spend more minutes than they need to. A timeout rule was asked
 for in actionlint
-([rhysd/actionlint#49](https://github.com/rhysd/actionlint/issues/49)) and
-turned down as out of scope, which is fair; that's the gap this fills. I run
+([rhysd/actionlint#49](https://github.com/rhysd/actionlint/issues/49)), and
+the maintainer felt it was too opinionated for actionlint, which is fair;
+that's the gap this fills. I run
 all three. minutelint uses actionlint's parser.
 
 **Don't ghalint and sisakulint already check timeouts?**
@@ -242,7 +243,7 @@ make demo    # re-records docs/demo/demo.gif
 
 See [CONTRIBUTING.md](CONTRIBUTING.md) for how to add a rule.
 
-## License
+## Licence
 
 MIT. See [LICENSE](LICENSE). Workflow parsing uses
 [actionlint](https://github.com/rhysd/actionlint) (MIT), see [NOTICE](NOTICE).

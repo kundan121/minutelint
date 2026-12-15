@@ -25,7 +25,7 @@ make build   # ./bin/minutelint
    pins the exact `line:col` of each finding, including the cases that
    should *not* fire. Add a bad and a good fixture as
    `testdata/bad/MLNNN.yml` and `testdata/good/MLNNN.yml`, then update the
-   golden outputs:
+   golden outputs (run `make image` once first so the image exists):
    ```
    docker run --rm -v "$PWD:/src" -w /src minutelint-dev go test ./cmd/minutelint -update
    ```
