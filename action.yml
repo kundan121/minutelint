@@ -7,7 +7,7 @@ branding:
 
 inputs:
   args:
-    description: Arguments for minutelint, split on spaces. Defaults to checking the repo.
+    description: Arguments for minutelint, split on spaces (no glob expansion). Defaults to checking the repo.
     default: "."
   fail-on:
     description: Fail the step on findings at or above this severity (error, warning, info or none).

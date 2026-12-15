@@ -37,8 +37,8 @@ else
       version="$ACTION_REF"
     elif [[ "$path_ref" =~ $semver ]]; then
       version="$path_ref"
-    elif ! version=$(gh release view --repo "$repo" --json tagName --jq .tagName 2> /dev/null); then
-      echo "minutelint: no release found in $repo. Pin a release tag (uses: $repo@v0.1.0) or set version: source." >&2
+    elif ! version=$(gh release view --repo "$repo" --json tagName --jq .tagName); then
+      echo "minutelint: couldn't find the latest release of $repo (see the gh error above). Pin a release tag (uses: $repo@v0.1.0) or set version: source." >&2
       exit 1
     fi
   fi
