@@ -1,8 +1,9 @@
 name: action-check
 
 # Runs the published action the way users do (pinned to a release tag) on
-# Linux, macOS and Windows. Only runs when the action or its install script
-# changes, or by hand, because the macOS and Windows minutes cost more.
+# Linux, macOS and Windows. Only runs when the action, its install script or
+# testdata changes, or by hand, because the macOS and Windows minutes cost
+# more.
 on:
   pull_request:
     paths:
@@ -22,7 +23,7 @@ permissions:
 env:
   # After each release, bump WANT_VERSION and the pinned uses: ref below
   # together.
-  WANT_VERSION: 0.1.0-rc2
+  WANT_VERSION: 0.1.0
 
 jobs:
   # This checkout's action.yml and install script, with the real release.
@@ -65,7 +66,7 @@ jobs:
       - uses: actions/checkout@v5
       # A remote ref, not ./, so the action has to work out the version
       # from its own ref and download that release.
-      - uses: kundan121/minutelint@v0.1.0-rc2
+      - uses: kundan121/minutelint@v0.1.0
         with:
           args: testdata/good
       - name: Check the version it installed

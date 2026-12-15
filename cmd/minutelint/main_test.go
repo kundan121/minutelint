@@ -30,6 +30,22 @@ func TestVersion(t *testing.T) {
 	}
 }
 
+func TestModuleVersion(t *testing.T) {
+	for _, c := range []struct{ v, mod, want string }{
+		{"dev", "v0.1.0", "0.1.0"},
+		{"dev", "v0.1.0-rc2", "0.1.0-rc2"},
+		{"dev", "(devel)", "dev"},
+		{"dev", "", "dev"},
+		{"dev", "v0.1.1-0.20261215083000-70d1697701bf", "dev"},
+		{"dev", "v0.1.0+dirty", "dev"},
+		{"0.1.0", "v0.2.0", "0.1.0"}, // ldflags win
+	} {
+		if got := moduleVersion(c.v, c.mod); got != c.want {
+			t.Errorf("moduleVersion(%q, %q) = %q, want %q", c.v, c.mod, got, c.want)
+		}
+	}
+}
+
 func TestListRules(t *testing.T) {
 	code, out, _ := runCLI(t, "--list-rules")
 	if code != 0 || strings.Count(out, "\n") != 10 || !strings.Contains(out, "ML001  missing-timeout") {
@@ -173,7 +189,9 @@ func TestEndToEnd(t *testing.T) {
 	if runtime.GOOS == "windows" {
 		bin += ".exe"
 	}
-	build := exec.Command("go", "build", "-o", bin, ".")
+	// -buildvcs=false: in a tagged checkout Go would stamp the tag into the
+	// binary and the golden files expect "dev".
+	build := exec.Command("go", "build", "-buildvcs=false", "-o", bin, ".")
 	if out, err := build.CombinedOutput(); err != nil {
 		t.Fatalf("go build: %v\n%s", err, out)
 	}
