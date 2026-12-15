@@ -9,6 +9,7 @@ on:
       - action.yml
       - scripts/action-install.sh
       - .github/workflows/action-check.yml
+      - testdata/**
   workflow_dispatch:
 
 concurrency:
@@ -19,8 +20,9 @@ permissions:
   contents: read
 
 env:
-  # Bump this after each release.
-  WANT_VERSION: 0.1.0-rc1
+  # After each release, bump WANT_VERSION and the pinned uses: ref below
+  # together.
+  WANT_VERSION: 0.1.0-rc2
 
 jobs:
   # This checkout's action.yml and install script, with the real release.
@@ -56,16 +58,14 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        # v0.1.0-rc1 can't unzip on Windows; add windows-latest back when
-        # the pin moves to a release with the fix.
-        os: [ubuntu-latest, macos-latest]
+        os: [ubuntu-latest, macos-latest, windows-latest]
     runs-on: ${{ matrix.os }}
     timeout-minutes: 5
     steps:
       - uses: actions/checkout@v5
       # A remote ref, not ./, so the action has to work out the version
       # from its own ref and download that release.
-      - uses: kundan121/minutelint@v0.1.0-rc1
+      - uses: kundan121/minutelint@v0.1.0-rc2
         with:
           args: testdata/good
       - name: Check the version it installed
