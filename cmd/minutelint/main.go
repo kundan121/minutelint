@@ -40,6 +40,7 @@ func moduleVersion(v, mod string) string {
 	}
 	return strings.TrimPrefix(mod, "v")
 }
+
 // Exit codes.
 const (
 	exitClean    = 0
