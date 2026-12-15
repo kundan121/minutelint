@@ -162,6 +162,9 @@ func TestML008FrequentSchedule(t *testing.T) {
 		return "on:\n\tschedule:\n\t\t- cron: '" + cron + "'\njobs:\n\tt:\n\t\truns-on: ubuntu-latest\n" + ifLine + "\t\tsteps:\n\t\t\t- run: make\n"
 	}
 	const guard = "\t\tif: github.repository == 'octo/repo'\n"
+	needsGuarded := func(ifLine string) string {
+		return "on:\n\tschedule:\n\t\t- cron: '0 3 * * *'\njobs:\n\ta:\n" + guard + "\t\truns-on: ubuntu-latest\n\t\tsteps:\n\t\t\t- run: make\n\tb:\n\t\tneeds: a\n" + ifLine + "\t\truns-on: ubuntu-latest\n\t\tsteps:\n\t\t\t- run: make\n"
+	}
 	runCases(t, frequentSchedule, []ruleCase{
 		{"every 5 minutes", sched("*/5 * * * *", guard), []string{"3:13"}},
 		{"every 15 minutes is the limit", sched("*/15 * * * *", guard), nil},
@@ -173,6 +176,11 @@ func TestML008FrequentSchedule(t *testing.T) {
 		{"guard on owner", sched("0 3 * * *", "\t\tif: github.repository_owner == 'octo'\n"), nil},
 		{"needs a guarded job", "on:\n\tschedule:\n\t\t- cron: '0 3 * * *'\njobs:\n\ta:\n\t\tif: github.repository == 'octo/repo'\n\t\truns-on: ubuntu-latest\n\t\tsteps:\n\t\t\t- run: make\n\tb:\n\t\tneeds: a\n\t\truns-on: ubuntu-latest\n\t\tsteps:\n\t\t\t- run: make\n", nil},
 		{"needs an unguarded job", "on:\n\tschedule:\n\t\t- cron: '0 3 * * *'\njobs:\n\ta:\n\t\truns-on: ubuntu-latest\n\t\tsteps:\n\t\t\t- run: make\n\tb:\n\t\tneeds: a\n\t\tif: always()\n\t\truns-on: ubuntu-latest\n\t\tsteps:\n\t\t\t- run: make\n", []string{"2:3"}},
+		{"needs a guarded job but runs always", needsGuarded("\t\tif: always()\n"), []string{"2:3"}},
+		{"needs a guarded job but runs when not cancelled", needsGuarded("\t\tif: ${{ !cancelled() }}\n"), []string{"2:3"}},
+		{"needs a guarded job, runs on failure", needsGuarded("\t\tif: failure()\n"), []string{"2:3"}},
+		{"needs a guarded job, Always() is case-insensitive", needsGuarded("\t\tif: Always()\n"), []string{"2:3"}},
+		{"needs a guarded job, success() is the default", needsGuarded("\t\tif: success()\n"), nil},
 		{"push only is fine", "on: push\njobs:\n\tt:\n\t\truns-on: ubuntu-latest\n\t\tsteps:\n\t\t\t- run: make\n", nil},
 	})
 

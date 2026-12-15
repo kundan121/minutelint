@@ -23,7 +23,7 @@ func sample() *lint.Result {
 
 func TestText(t *testing.T) {
 	var b bytes.Buffer
-	if err := Write(&b, "text", sample(), false); err != nil {
+	if err := Write(&b, "text", sample(), Options{}); err != nil {
 		t.Fatal(err)
 	}
 	want := `a.yml:3:3: warning ML001 m1 (missing-timeout)
@@ -69,7 +69,7 @@ func TestSummary(t *testing.T) {
 
 func TestJSON(t *testing.T) {
 	var b bytes.Buffer
-	if err := Write(&b, "json", sample(), false); err != nil {
+	if err := Write(&b, "json", sample(), Options{}); err != nil {
 		t.Fatal(err)
 	}
 	var got struct {
@@ -105,7 +105,7 @@ func TestJSONEmpty(t *testing.T) {
 }
 
 func TestUnknownFormat(t *testing.T) {
-	if err := Write(&bytes.Buffer{}, "xml", sample(), false); err == nil {
+	if err := Write(&bytes.Buffer{}, "xml", sample(), Options{}); err == nil {
 		t.Error("expected error")
 	}
 }

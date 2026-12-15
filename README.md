@@ -20,11 +20,36 @@ $ minutelint testdata/bad
 testdata/bad/ML001.yml:7:3: warning ML001 job "build" has no timeout-minutes, so a stuck run can bill up to 360 minutes (missing-timeout)
 testdata/bad/ML002.yml:4:3: warning ML002 workflow runs on pull_request but has no concurrency group with cancel-in-progress: true (no-concurrency-cancel)
 ...
-5 findings in 5 files (3 warnings, 2 info)
+9 findings in 9 files (5 warnings, 4 info)
 ```
 
-Flags: `--format text|json`, `--fail-on error|warning|info|none` (default
-`warning`), `--config`, `--color auto|always|never`, `--list-rules`.
+Flags: `--format text|json|sarif|github`, `--fail-on error|warning|info|none`
+(default `warning`), `--config`, `--color auto|always|never`, `--list-rules`.
+
+### Output formats
+
+- `text` (default): one line per finding plus a summary.
+- `json`: all findings and a summary as one object.
+- `sarif`: SARIF 2.1.0 for GitHub code scanning. Info findings become
+  `note`. A test checks the output against the official OASIS schema.
+- `github`: workflow commands (`::warning file=...,line=...::`), so findings
+  show up as annotations on the PR when minutelint runs in Actions. Info
+  findings become `notice`.
+  GitHub only shows about 10 annotations of each level per step, so on a big
+  repo SARIF is the better choice.
+
+Both formats print paths relative to the current directory, so run minutelint
+from the repo root for the paths to line up with the files GitHub knows about.
+
+Uploading to code scanning from a workflow looks like this. I haven't run
+this exact workflow yet; the Action and release binaries come later.
+
+```yaml
+- run: minutelint --format sarif --fail-on none > minutelint.sarif
+- uses: github/codeql-action/upload-sarif@v4
+  with:
+    sarif_file: minutelint.sarif
+```
 
 ## Rules
 
