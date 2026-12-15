@@ -1,0 +1,25 @@
+name: Wrong finding
+description: A rule flagged a workflow that's fine, or missed one that wastes minutes
+labels: [false-positive]
+body:
+  - type: input
+    id: rule
+    attributes:
+      label: Rule
+      placeholder: ML005
+    validations:
+      required: true
+  - type: textarea
+    id: workflow
+    attributes:
+      label: Workflow file
+      description: The smallest workflow that shows it. Remove anything private.
+      render: yaml
+    validations:
+      required: true
+  - type: textarea
+    id: why
+    attributes:
+      label: Why the finding is wrong (or missing)
+    validations:
+      required: true
