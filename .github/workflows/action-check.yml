@@ -23,11 +23,42 @@ env:
   WANT_VERSION: 0.1.0-rc1
 
 jobs:
-  pinned:
+  # This checkout's action.yml and install script, with the real release.
+  local:
     strategy:
       fail-fast: false
       matrix:
         os: [ubuntu-latest, macos-latest, windows-latest]
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v5
+      - uses: ./
+        with:
+          version: v${{ env.WANT_VERSION }}
+          args: testdata/good
+      - name: Check the version it installed
+        shell: bash
+        run: |
+          got=$(minutelint -version)
+          echo "$got"
+          [ "$got" = "minutelint $WANT_VERSION" ]
+      - name: Findings fail the step
+        shell: bash
+        run: |
+          code=0
+          minutelint testdata/bad > /dev/null || code=$?
+          echo "exit $code"
+          [ "$code" = 1 ]
+
+  # The published action, pinned the way users pin it.
+  pinned:
+    strategy:
+      fail-fast: false
+      matrix:
+        # v0.1.0-rc1 can't unzip on Windows; add windows-latest back when
+        # the pin moves to a release with the fix.
+        os: [ubuntu-latest, macos-latest]
     runs-on: ${{ matrix.os }}
     timeout-minutes: 5
     steps:

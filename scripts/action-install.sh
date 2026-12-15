@@ -61,7 +61,13 @@ else
       shasum -a 256 -c want.txt
     fi
     if [ "$ext" = zip ]; then
-      unzip -q "$archive" "$exe"
+      # Git Bash on the Windows runners has no unzip, so fall back to
+      # PowerShell there.
+      if command -v unzip > /dev/null; then
+        unzip -q "$archive" "$exe"
+      else
+        powershell.exe -NoProfile -NonInteractive -Command "Expand-Archive -LiteralPath '$archive' -DestinationPath . -Force"
+      fi
     else
       tar -xzf "$archive" "$exe"
     fi
