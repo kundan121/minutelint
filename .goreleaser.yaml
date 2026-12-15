@@ -29,7 +29,7 @@ archives:
       - LICENSE
       - NOTICE
       - README.md
-      - third_party/README.md
+      - third_party/README.md # third_party/**/* only matches files in subfolders
       - third_party/**/*
 
 checksum:

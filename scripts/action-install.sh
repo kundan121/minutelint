@@ -28,12 +28,21 @@ if [ "$version" = source ]; then
   (cd "$ACTION_PATH" && go build -trimpath -ldflags "-X main.version=source" -o "$bin_dir/$exe" ./cmd/minutelint)
 else
   if [ -z "$version" ]; then
-    if [[ "${ACTION_REF:-}" =~ ^v[0-9]+\.[0-9]+\.[0-9]+ ]]; then
+    # github.action_ref can be empty inside composite actions, so also look
+    # at the checkout path, which ends in the ref for a remote action
+    # (.../_actions/kundan121/minutelint/v0.1.0).
+    path_ref=$(basename "${ACTION_PATH:-}")
+    semver='^v[0-9]+\.[0-9]+\.[0-9]+'
+    if [[ "${ACTION_REF:-}" =~ $semver ]]; then
       version="$ACTION_REF"
-    else
-      version=$(gh release view --repo "$repo" --json tagName --jq .tagName)
+    elif [[ "$path_ref" =~ $semver ]]; then
+      version="$path_ref"
+    elif ! version=$(gh release view --repo "$repo" --json tagName --jq .tagName); then
+      echo "minutelint: couldn't find the latest release of $repo (see the gh error above). Pin a release tag (uses: $repo@v0.1.0) or set version: source." >&2
+      exit 1
     fi
   fi
+  if [[ "$version" != v* ]]; then version="v$version"; fi
   number="${version#v}"
   ext=tar.gz
   if [ "$os" = windows ]; then ext=zip; fi
@@ -42,7 +51,10 @@ else
   gh release download "$version" --repo "$repo" --dir "$tmp" --pattern "$archive" --pattern checksums.txt
   (
     cd "$tmp"
-    grep " ${archive}\$" checksums.txt > want.txt
+    if ! grep " ${archive}\$" checksums.txt > want.txt; then
+      echo "minutelint: $version has no $archive in checksums.txt (no build for $os/$arch?)" >&2
+      exit 1
+    fi
     if command -v sha256sum > /dev/null; then
       sha256sum -c want.txt
     else
