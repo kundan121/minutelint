@@ -84,6 +84,13 @@ func TestRender(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
+	front, err := os.ReadFile(filepath.Join(out, "index.html"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	if !strings.Contains(string(front), "href=\"./survey/\"") {
+		t.Error("the front page does not link to the survey")
+	}
 	title := regexp.MustCompile(`<title>(.*?)</title>`)
 	desc := regexp.MustCompile(`<meta name="description" content="(.*?)">`)
 	link := regexp.MustCompile(`(?:href|src)="([^"]*)"`)
