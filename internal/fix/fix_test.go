@@ -290,3 +290,11 @@ func TestFixLeavesScalarJobGroupAlone(t *testing.T) {
 		t.Errorf("err %v, result %+v", err, res)
 	}
 }
+
+func TestFixLeavesQueuedJobAlone(t *testing.T) {
+	src := []byte("on: pull_request\njobs:\n  deploy:\n    runs-on: x\n    timeout-minutes: 5\n    concurrency:\n      group: d\n      queue: max\n      cancel-in-progress: ${{ false }}\n    steps:\n      - run: make\n  test:\n    runs-on: x\n    timeout-minutes: 5\n    steps:\n      - run: make\n")
+	res, err := fixBytes(t, "x.yml", src)
+	if err != nil || res.Changed() || len(res.Skipped) != 1 {
+		t.Errorf("err %v, result %+v", err, res)
+	}
+}

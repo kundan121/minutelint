@@ -294,7 +294,7 @@ func keepsRuns(f *load.File) string {
 		if c == nil || j.ID == nil {
 			continue
 		}
-		if c.CancelInProgress == nil || c.CancelInProgress.Expression == nil && !c.CancelInProgress.Value {
+		if c.CancelInProgress == nil || c.CancelInProgress.Expression == nil && !c.CancelInProgress.Value || f.QueuesRuns(j.ID.Value) {
 			ids = append(ids, j.ID.Value)
 		}
 	}
