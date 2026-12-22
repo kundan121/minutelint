@@ -142,11 +142,11 @@ with sync_playwright() as p:
     check(not foreign, f"no requests to other hosts {foreign}")
     check(all(m == "GET" for m, _ in requests), "only GET requests, nothing is sent")
 
-    urls = ["rules/"] + [f"rules/ML{i:03d}/" for i in range(1, 11)] + ["licenses.html"]
+    urls = ["rules/", "survey/"] + [f"rules/ML{i:03d}/" for i in range(1, 11)] + ["licenses.html"]
     for u in urls:
         r = page.goto(base + u)
         check(r.ok and wide() <= 375, f"{u} loads and fits a phone ({wide()}px)")
-        if shots and u in ("rules/", "rules/ML001/"):
+        if shots and u in ("rules/", "rules/ML001/", "survey/"):
             page.screenshot(path=f"{shots}/{u.strip('/').replace('/', '-')}.png", full_page=True)
 
     check(not errors, f"no console errors {errors}")

@@ -83,6 +83,10 @@ func pages() []page {
 			Heading:     "Ten ways a workflow wastes minutes",
 			Description: "The ten things minutelint checks in a GitHub Actions workflow, each with a fix and the cases where you should leave it alone.",
 			Content:     "rules.html"},
+		{Path: "survey/", Title: "What 1,000 popular repos leave running on GitHub Actions | minutelint",
+			Heading:     "What 1,000 popular repos leave running on GitHub Actions",
+			Description: "I ran minutelint 0.1.1 over the workflow files of 1,000 popular public repos on 22 December 2026. This is what it found.",
+			Content:     "survey.html"},
 	}
 	for _, p := range rulePages {
 		p.Path = "rules/" + p.Rule + "/"
