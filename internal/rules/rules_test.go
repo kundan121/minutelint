@@ -797,3 +797,48 @@ jobs:
 		runCases(t, r, []ruleCase{{r.ID(), src, nil}})
 	}
 }
+
+func TestSkipsStayNarrow(t *testing.T) {
+	two := `
+on: [push, pull_request]
+jobs:
+	t:
+		if: %s
+		runs-on: ubuntu-latest
+		steps:
+			- run: make
+`
+	runCases(t, duplicateTriggers, []ruleCase{
+		{"same repo only", fmt.Sprintf(two, "github.event_name == 'push' || github.event.pull_request.head.repo.full_name == github.repository"), []string{"1:6"}},
+		{"not a fork", fmt.Sprintf(two, "\"!github.event.pull_request.head.repo.fork\""), []string{"1:6"}},
+		{"forks only", fmt.Sprintf(two, "github.event_name == 'push' || github.event.pull_request.head.repo.fork"), nil},
+		{"event name in the group", `
+on: [push, pull_request]
+concurrency:
+	group: ${{ github.event_name }}-${{ github.head_ref || github.ref_name }}
+	cancel-in-progress: true
+jobs:
+	t:
+		runs-on: ubuntu-latest
+		steps:
+			- run: make
+`, []string{"1:6"}},
+	})
+	matrix := `
+on: %s
+jobs:
+	t:
+		if: %s
+		runs-on: ubuntu-latest
+		strategy:
+			matrix:
+				a: [1, 2, 3, 4, 5, 6, 7]
+				b: [1, 2]
+		steps:
+			- run: make
+`
+	runCases(t, matrixExplosion, []ruleCase{
+		{"negated group", fmt.Sprintf(matrix, "push", "${{ !(github.event_name == 'schedule') }}"), []string{"7:7"}},
+		{"pull_request_target still runs", fmt.Sprintf(matrix, "pull_request_target", "github.event_name != 'push' && github.event_name != 'pull_request'"), []string{"7:7"}},
+	})
+}

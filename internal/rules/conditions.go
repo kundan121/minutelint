@@ -17,7 +17,8 @@ var (
 )
 
 func everyAlternative(cond string, re *regexp.Regexp, match func(event string) bool) bool {
-	if cond == "" {
+	// A negated group turns == into its opposite, so don't read those.
+	if cond == "" || strings.Contains(cond, "!(") {
 		return false
 	}
 	for _, alt := range strings.Split(cond, "||") {

@@ -132,14 +132,15 @@ func matrixSize(m *actionlint.Matrix) (n int, ok bool) {
 
 // offPushAndPR reports whether a job's if: keeps it from running on pushes
 // and pull requests.
-func offPushAndPR(cond *actionlint.String) bool {
+func offPushAndPR(w *actionlint.Workflow, cond *actionlint.String) bool {
 	if cond == nil {
 		return false
 	}
 	c := cond.Value
 	return c == "false" || c == "${{ false }}" ||
 		onlyOn(c, "schedule", "workflow_dispatch", "release", "workflow_run", "issue_comment") ||
-		(neverOn(c, "push") && neverOn(c, "pull_request"))
+		(neverOn(c, "push") && neverOn(c, "pull_request") &&
+			(webhook(w, "pull_request_target") == nil || neverOn(c, "pull_request_target")))
 }
 
 func (r *matrixExplosionRule) Check(f *load.File, s Settings) []Finding {
@@ -148,7 +149,7 @@ func (r *matrixExplosionRule) Check(f *load.File, s Settings) []Finding {
 	}
 	var out []Finding
 	for _, j := range jobs(f.Workflow) {
-		if j.Strategy == nil || j.Strategy.Matrix == nil || offPushAndPR(j.If) {
+		if j.Strategy == nil || j.Strategy.Matrix == nil || offPushAndPR(f.Workflow, j.If) {
 			continue
 		}
 		n, ok := matrixSize(j.Strategy.Matrix)
