@@ -13,6 +13,7 @@ import (
 	"strings"
 
 	"github.com/rhysd/actionlint"
+	"gopkg.in/yaml.v3"
 )
 
 // File is one parsed workflow file.
@@ -28,7 +29,9 @@ type File struct {
 	// Errors are parse errors reported by actionlint.
 	Errors []*actionlint.Error
 
-	lines []string
+	lines    []string
+	yamlRoot *yaml.Node
+	parsed   bool
 }
 
 // Lines returns the source split into lines. Index 0 is line 1.
@@ -160,6 +163,9 @@ func ReadFile(path string) (*File, error) {
 // returned in File.Errors so the caller can decide what to do with them.
 func Parse(path string, src []byte) *File {
 	wf, errs := actionlint.Parse(src)
+	if len(errs) > 0 {
+		errs = dropNewSyntax(root(src), errs)
+	}
 	for _, e := range errs {
 		e.Filepath = path
 	}

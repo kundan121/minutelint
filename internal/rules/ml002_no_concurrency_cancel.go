@@ -59,7 +59,9 @@ func (r *noConcurrencyCancelRule) Check(f *load.File, _ Settings) []Finding {
 	if pr == nil {
 		return nil
 	}
-	if cancels(w.Concurrency) {
+	// queue: max means every run is wanted, and GitHub rejects it together
+	// with cancel-in-progress: true.
+	if cancels(w.Concurrency) || f.QueuesRuns("") {
 		return nil
 	}
 
@@ -67,7 +69,7 @@ func (r *noConcurrencyCancelRule) Check(f *load.File, _ Settings) []Finding {
 	js := jobs(w)
 	allJobs := len(js) > 0
 	for _, j := range js {
-		if !cancels(j.Concurrency) {
+		if !cancels(j.Concurrency) && !f.QueuesRuns(j.ID.Value) {
 			allJobs = false
 			break
 		}
