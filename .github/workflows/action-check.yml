@@ -23,7 +23,7 @@ permissions:
 env:
   # After each release, bump WANT_VERSION and the pinned uses: ref below
   # together.
-  WANT_VERSION: 0.1.0
+  WANT_VERSION: 0.1.1
 
 jobs:
   # This checkout's action.yml and install script, with the real release.
@@ -66,7 +66,7 @@ jobs:
       - uses: actions/checkout@v5
       # A remote ref, not ./, so the action has to work out the version
       # from its own ref and download that release.
-      - uses: kundan121/minutelint@v0.1.0
+      - uses: kundan121/minutelint@v0.1.1
         with:
           args: testdata/good
       - name: Check the version it installed
