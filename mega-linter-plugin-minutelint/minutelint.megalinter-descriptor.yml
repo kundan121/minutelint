@@ -35,13 +35,14 @@ linters:
       - "minutelint .github/workflows/ci.yml"
     install:
       dockerfile:
-        # MegaLinter plugins only run RUN lines, so the version is set in the command.
-        - |-
-          RUN VERSION=0.1.1 \
-            && ARCH="$(uname -m | sed -e s/x86_64/amd64/ -e s/aarch64/arm64/)" \
-            && BASE="https://github.com/kundan121/minutelint/releases/download/v${VERSION}" \
-            && FILE="minutelint_${VERSION}_linux_${ARCH}.tar.gz" \
-            && wget -q "$BASE/$FILE" "$BASE/checksums.txt" \
-            && grep " $FILE\$" checksums.txt | sha256sum -c - \
-            && tar -xzf "$FILE" -C /usr/bin minutelint \
-            && rm "$FILE" checksums.txt
+        # MegaLinter plugins only run RUN commands, and drop the trailing
+        # backslashes, so this is folded into one line.
+        - >-
+          RUN VERSION=0.1.1
+          && ARCH="$(uname -m | sed -e s/x86_64/amd64/ -e s/aarch64/arm64/)"
+          && BASE="https://github.com/kundan121/minutelint/releases/download/v${VERSION}"
+          && FILE="minutelint_${VERSION}_linux_${ARCH}.tar.gz"
+          && wget -q "$BASE/$FILE" "$BASE/checksums.txt"
+          && grep " $FILE\$" checksums.txt | sha256sum -c -
+          && tar -xzf "$FILE" -C /usr/bin minutelint
+          && rm "$FILE" checksums.txt
