@@ -106,7 +106,7 @@ func File(f *load.File, fs []rules.Finding, opts Options) (*Result, error) {
 			e, job, desc, why = fixTimeout(src, root, fd, opts.TimeoutMinutes)
 		case "ML002":
 			if job := keepsRuns(f); job != "" {
-				why = fmt.Sprintf("job %q opts out of cancelling, and a workflow-level block would cancel its run too", job)
+				why = fmt.Sprintf("job %q has its own concurrency that doesn't cancel, and a workflow-level block would cancel its run too", job)
 				break
 			}
 			e, desc, why = fixConcurrency(src, root, f.Workflow)
@@ -284,8 +284,9 @@ func fixTimeout(src *lines, root *yaml.Node, fd rules.Finding, minutes int) (e *
 
 const concurrencyGroup = "${{ github.workflow }}-${{ github.ref }}"
 
-// keepsRuns returns a job that asks for its runs not to be cancelled, with
-// cancel-in-progress: false or queue: max, or "".
+// keepsRuns returns a job whose own concurrency block doesn't cancel, or "".
+// That includes leaving cancel-in-progress out, which means false: deploy jobs
+// often rely on it.
 func keepsRuns(f *load.File) string {
 	var ids []string
 	for _, j := range f.Workflow.Jobs {
@@ -293,8 +294,7 @@ func keepsRuns(f *load.File) string {
 		if c == nil || j.ID == nil {
 			continue
 		}
-		declined := c.CancelInProgress != nil && c.CancelInProgress.Expression == nil && !c.CancelInProgress.Value
-		if declined || f.QueuesRuns(j.ID.Value) {
+		if c.CancelInProgress == nil || c.CancelInProgress.Expression == nil && !c.CancelInProgress.Value {
 			ids = append(ids, j.ID.Value)
 		}
 	}
