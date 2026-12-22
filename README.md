@@ -83,6 +83,27 @@ With Docker, from the repo you want to check:
 docker run --rm -v "$PWD:/work" ghcr.io/kundan121/minutelint
 ```
 
+With Homebrew, on macOS or Linux:
+
+```
+brew install kundan121/tap/minutelint
+```
+
+With [mise](https://mise.jdx.dev):
+
+```
+mise use -g github:kundan121/minutelint
+```
+
+mise holds back very new releases, so just after a release you may get the previous one.
+
+As a [MegaLinter](https://megalinter.io) plugin, in `.mega-linter.yml`:
+
+```yaml
+PLUGINS:
+  - https://raw.githubusercontent.com/kundan121/minutelint/main/mega-linter-plugin-minutelint/minutelint.megalinter-descriptor.yml
+```
+
 ## Usage
 
 ```
