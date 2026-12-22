@@ -1,0 +1,28 @@
+<p><strong>Short answer:</strong> you listen to both <code>push</code> and <code>pull_request</code>. A commit on a branch with an open pull request is a <a href="https://docs.github.com/en/actions/reference/workflows-and-actions/events-that-trigger-workflows#push">push</a> and also updates the <a href="https://docs.github.com/en/actions/reference/workflows-and-actions/events-that-trigger-workflows#pull_request">pull request</a>, so each event starts its own run. Limit <code>push</code> to your main branch.</p>
+
+<h2>Why it costs minutes</h2>
+<p>You pay for two runs of the same code, and each job in each run is billed on its own.</p>
+
+<h2>Fix</h2>
+<pre class="fix"><code>on:
+  push:
+    branches: [main]
+  pull_request:
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v7
+      - run: make test
+</code></pre>
+<p>See <a href="https://docs.github.com/en/actions/reference/workflows-and-actions/workflow-syntax#onpushbranchestagsbranches-ignoretags-ignore">the branch filter</a>.</p>
+
+<h2>When not to do it</h2>
+<ul>
+<li>You want CI on branches that don't have a pull request yet. Then you might drop <code>pull_request</code> instead, but remember that pull requests from forks don't push to your repository.</li>
+<li>The two runs really do different things. A <code>pull_request</code> run tests the merge with the base branch, not just your commit (<a href="https://docs.github.com/en/actions/reference/workflows-and-actions/events-that-trigger-workflows#pull_request">events</a>).</li>
+</ul>

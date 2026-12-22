@@ -1,0 +1,27 @@
+<p><strong>Short answer:</strong> add <code>paths-ignore</code> to the trigger. The workflow then doesn't run when every changed file matches (<a href="https://docs.github.com/en/actions/reference/workflows-and-actions/workflow-syntax#onpushpull_requestpull_request_targetpathspaths-ignore">path filters</a>).</p>
+
+<h2>Why it costs minutes</h2>
+<p>A typo fix in the README runs the whole test suite, every job in the matrix, although nothing it tests has changed.</p>
+
+<h2>Fix</h2>
+<pre class="fix"><code>on:
+  pull_request:
+    paths-ignore: ['**.md', 'docs/**']
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v7
+      - run: make test
+</code></pre>
+
+<h2>When not to do it</h2>
+<ul>
+<li>The workflow is a <strong>required status check</strong>. A workflow skipped by a path filter leaves the check "Pending", and a pull request that requires it is <a href="https://docs.github.com/en/actions/reference/workflows-and-actions/workflow-syntax#onpushpull_requestpull_request_targetpathspaths-ignore">blocked from merging</a>. A job skipped with <code>if:</code> is different: it <a href="https://docs.github.com/en/actions/how-tos/write-workflows/choose-when-workflows-run/control-jobs-with-conditions">reports "Success"</a> and doesn't block the merge.</li>
+<li>Your tests read the docs, for example examples in the README that are compiled or run.</li>
+<li>Path filters <a href="https://docs.github.com/en/actions/reference/workflows-and-actions/workflow-syntax#onpushpull_requestpull_request_targetpathspaths-ignore">are not evaluated for tag pushes</a>, so they don't help there.</li>
+</ul>

@@ -1,0 +1,46 @@
+name: pages
+
+# Publishes the website to GitHub Pages. It does nothing until the repository
+# variable SITE_LIVE is "true".
+on:
+  push:
+    branches: [main]
+    paths: ['site/**', 'cmd/**', 'internal/**', 'third_party/**', 'scripts/build-*.sh', 'go.mod', '.github/workflows/pages.yml']
+  workflow_dispatch:
+
+concurrency:
+  group: pages
+  # Don't stop a deploy half way. A newer run waits for it.
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    if: vars.SITE_LIVE == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-go@v6
+        with:
+          go-version-file: go.mod
+      - run: sh scripts/build-site.sh bin/site
+      - uses: actions/upload-pages-artifact@v4
+        with:
+          path: bin/site
+
+  deploy:
+    needs: build
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.deploy.outputs.page_url }}
+    steps:
+      - id: deploy
+        uses: actions/deploy-pages@v4

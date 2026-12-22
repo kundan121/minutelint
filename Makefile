@@ -5,7 +5,7 @@ RUN     = $(DOCKER) run --rm -v "$(CURDIR)":/src -w /src \
           -v minutelint-gomod:/go/pkg/mod -v minutelint-gocache:/root/.cache \
           $(IMAGE)
 
-.PHONY: image test lint build wasm parity licenses snapshot demo
+.PHONY: image test lint build wasm parity site browser-test share-image licenses snapshot demo
 
 image:
 	$(DOCKER) build -f Dockerfile.dev -t $(IMAGE) .
@@ -28,6 +28,21 @@ NODE ?= node:22-alpine
 parity: wasm
 	$(DOCKER) run --rm -v "$(CURDIR)":/src -w /src $(NODE) \
 	  node site/test/parity.mjs bin/minutelint bin/minutelint.wasm bin/wasm_exec.js
+
+# The website, in bin/site.
+site: image
+	$(RUN) sh scripts/build-site.sh bin/site
+
+# Headless Chromium at phone width against the built site.
+PLAYWRIGHT ?= mcr.microsoft.com/playwright/python:v1.49.0-jammy
+browser-test: wasm site
+	$(DOCKER) run --rm -v "$(CURDIR)":/src -w /src $(PLAYWRIGHT) \
+	  sh -c 'pip install -q playwright==1.49.0 && python site/test/browser.py'
+
+# Re-render the share image from site/share/card.html.
+share-image:
+	$(DOCKER) run --rm -v "$(CURDIR)":/src -w /src $(PLAYWRIGHT) \
+	  sh -c 'pip install -q playwright==1.49.0 && python site/share/render.py'
 
 # Refresh third_party/licenses from the modules the binary uses.
 licenses: image

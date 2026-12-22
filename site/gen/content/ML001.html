@@ -1,0 +1,26 @@
+<p><strong>Short answer:</strong> 360 minutes. A job without <code>timeout-minutes</code> is cancelled after six hours (<a href="https://docs.github.com/en/actions/reference/workflows-and-actions/workflow-syntax#jobsjob_idtimeout-minutes">workflow syntax</a>, <a href="https://docs.github.com/en/actions/reference/limits">limits</a>).</p>
+
+<h2>Why it costs minutes</h2>
+<p>If a test hangs or a command sits waiting for input, the job keeps running until that limit. On a standard Linux runner, 360 minutes is $2.16 for one stuck job at GitHub's <a href="https://docs.github.com/en/billing/reference/actions-runner-pricing">list price</a> of $0.006 a minute. On a standard macOS runner, at $0.062, it is $22.32. Prices checked in December 2026.</p>
+
+<h2>Fix</h2>
+<p>Set <code>timeout-minutes</code> on every job:</p>
+<pre class="fix"><code>on: pull_request
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v7
+      - run: make test
+</code></pre>
+<p><code>minutelint fix</code> adds a timeout to the jobs that have none.</p>
+
+<h2>When not to do it</h2>
+<ul>
+<li>A job that calls a reusable workflow (<code>uses:</code> at job level) doesn't take <code>timeout-minutes</code>. It isn't one of the <a href="https://docs.github.com/en/actions/reference/workflows-and-actions/reusing-workflow-configurations#supported-keywords-for-jobs-that-call-a-reusable-workflow">supported keywords</a>. Set it on the jobs inside the called workflow.</li>
+<li>Don't set it close to the normal run time. A slow day would then fail a good build. See <a href="../ML010/">how to pick a value</a>.</li>
+</ul>

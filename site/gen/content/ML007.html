@@ -1,0 +1,34 @@
+<p><strong>Short answer:</strong> multiply the lengths of the matrix rows, take away what <code>exclude</code> removes and add the <code>include</code> entries that make new combinations (<a href="https://docs.github.com/en/actions/how-tos/write-workflows/choose-what-workflows-do/run-job-variations">job variations</a>). 3 systems × 4 versions is 12 jobs. The maximum is <a href="https://docs.github.com/en/actions/reference/limits">256 jobs per workflow run</a>.</p>
+
+<h2>Why it costs minutes</h2>
+<p>Each combination is its own job, billed on its own and <a href="https://docs.github.com/en/billing/reference/actions-runner-pricing">rounded up to a whole minute</a>. <code>max-parallel</code> changes how many run at once, not how many run.</p>
+
+<h2>Fix</h2>
+<p>Test the oldest and newest versions on pull requests instead of every one:</p>
+<pre class="fix"><code>on: pull_request
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    strategy:
+      matrix:
+        node: [20, 24]
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: ${{ matrix.node }}
+          cache: npm
+      - run: npm ci
+      - run: npm test
+</code></pre>
+<p>You can keep the full matrix in a second workflow on a schedule.</p>
+
+<h2>When not to do it</h2>
+<ul>
+<li>A library that promises to work on all those versions and systems, where a gap would reach users. 12 is only minutelint's default limit; change it with <code>matrix-max-jobs</code> in <code>.minutelint.yml</code>.</li>
+<li>Jobs that are very short and run rarely.</li>
+</ul>

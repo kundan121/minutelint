@@ -1,0 +1,27 @@
+<p><strong>Short answer:</strong> only if a step reads the history. <a href="https://github.com/actions/checkout">actions/checkout</a> fetches a single commit by default (<code>fetch-depth: 1</code>); <code>0</code> fetches all history for all branches and tags.</p>
+
+<h2>Why it costs minutes</h2>
+<p>On a large or old repository that is much more to download, and it happens again in every such job on every run.</p>
+
+<h2>Fix</h2>
+<p>Leave <code>fetch-depth</code> out:</p>
+<pre class="fix"><code>on: pull_request
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v7
+      - run: make test
+</code></pre>
+<p>If you only need tags, the action has a <code>fetch-tags</code> input.</p>
+
+<h2>When not to do it</h2>
+<ul>
+<li>Changelogs, release tools and version numbers worked out with <code>git describe</code>.</li>
+<li>Finding which files changed with <code>git diff</code> against another branch.</li>
+<li>Scanners that look through old commits, such as secret scanners.</li>
+</ul>

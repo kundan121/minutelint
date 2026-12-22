@@ -1,0 +1,31 @@
+<p><strong>Short answer:</strong> the setup actions can do it (<a href="https://docs.github.com/en/actions/reference/workflows-and-actions/dependency-caching#setup--actions-for-specific-package-managers">which action covers which package manager</a>). With <a href="https://github.com/actions/setup-python">setup-python</a> and <a href="https://github.com/actions/setup-java">setup-java</a> you turn it on with <code>cache:</code>. <a href="https://github.com/actions/setup-go">setup-go</a> caches by default. <a href="https://github.com/actions/setup-node">setup-node</a> caches npm by itself only when <code>package.json</code> names npm as the package manager; otherwise set <code>cache:</code>.</p>
+
+<h2>Why it costs minutes</h2>
+<p>Without a cache, every run downloads all the dependencies again before it can do any work.</p>
+
+<h2>Fix</h2>
+<pre class="fix"><code>on: pull_request
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - run: npm test
+</code></pre>
+<p>For Python use <code>cache: pip</code>, for Maven <code>cache: maven</code>.</p>
+
+<h2>When not to do it</h2>
+<ul>
+<li>A job that installs very little. Saving and restoring the cache takes time too.</li>
+<li>Caches not used for 7 days are removed, and a repository gets 10 GB by default (<a href="https://docs.github.com/en/actions/reference/workflows-and-actions/dependency-caching#usage-limits-and-eviction-policy">limits</a>). A rarely run workflow may never hit its cache.</li>
+<li>Release builds where you want everything downloaded fresh.</li>
+</ul>
