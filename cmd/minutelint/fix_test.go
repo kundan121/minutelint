@@ -108,7 +108,8 @@ func TestFixTimeoutValue(t *testing.T) {
 
 func TestFixSkipsAndErrors(t *testing.T) {
 	code, _, errOut := runCLI(t, "fix", filepath.Join(repoRoot, "testdata", "fix", "ml002-false", "in.yml"), "--dry-run")
-	if code != 0 || !strings.Contains(errOut, "ML002 not fixed: cancel-in-progress is set to") {
+	// An explicit cancel-in-progress: false is a choice: no finding, no fix.
+	if code != 0 || !strings.Contains(errOut, "would fix 0 findings") {
 		t.Errorf("code %d, stderr %q", code, errOut)
 	}
 

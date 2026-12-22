@@ -27,6 +27,12 @@ func cancels(c *actionlint.Concurrency) bool {
 	return c.CancelInProgress.Value || c.CancelInProgress.Expression != nil
 }
 
+// declines reports whether a block says cancel-in-progress: false outright.
+// Someone chose that, often for deploys or jobs that write state.
+func declines(c *actionlint.Concurrency) bool {
+	return c != nil && c.CancelInProgress != nil && c.CancelInProgress.Expression == nil && !c.CancelInProgress.Value
+}
+
 // supersedable returns the first pull_request or pull_request_target trigger
 // that fires on new pushes to the PR branch (the synchronize activity type).
 // With no types: the default set includes synchronize. A workflow that only
@@ -61,15 +67,16 @@ func (r *noConcurrencyCancelRule) Check(f *load.File, _ Settings) []Finding {
 	}
 	// queue: max means every run is wanted, and GitHub rejects it together
 	// with cancel-in-progress: true.
-	if cancels(w.Concurrency) || f.QueuesRuns("") {
+	if cancels(w.Concurrency) || declines(w.Concurrency) || f.QueuesRuns("") {
 		return nil
 	}
 
-	// Concurrency set on every job is fine too.
+	// Concurrency set on every job is fine too. A job that calls a reusable
+	// workflow counts, because the called workflow can cancel its own runs.
 	js := jobs(w)
 	allJobs := len(js) > 0
 	for _, j := range js {
-		if !cancels(j.Concurrency) && !f.QueuesRuns(j.ID.Value) {
+		if j.WorkflowCall == nil && !cancels(j.Concurrency) && !declines(j.Concurrency) && !f.QueuesRuns(j.ID.Value) {
 			allJobs = false
 			break
 		}
@@ -81,9 +88,7 @@ func (r *noConcurrencyCancelRule) Check(f *load.File, _ Settings) []Finding {
 	if w.Concurrency != nil {
 		fd := r.at(f, w.Concurrency.Pos,
 			"concurrency is set but cancel-in-progress is not true, so superseded PR runs keep running")
-		// minutelint fix adds a missing cancel-in-progress, but leaves an
-		// explicit false alone.
-		fd.FixAvailable = w.Concurrency.CancelInProgress == nil
+		fd.FixAvailable = true
 		return []Finding{fd}
 	}
 	fd := r.at(f, pr.Hook.Pos,

@@ -139,7 +139,7 @@ func (r *expensiveRunnerRule) Check(f *load.File, _ Settings) []Finding {
 	var out []Finding
 	for _, j := range jobs(f.Workflow) {
 		label := paidLabel(j.RunsOn)
-		if label == nil || looksPlatformSpecific(f.Workflow, j) {
+		if label == nil || looksPlatformSpecific(f.Workflow, j) || f.HasParallelSteps(j.ID.Value) {
 			continue
 		}
 		osName := "Windows"

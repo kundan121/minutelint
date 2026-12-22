@@ -78,6 +78,9 @@ func needsHistory(j *actionlint.Job) bool {
 func (r *fullHistoryCheckoutRule) Check(f *load.File, _ Settings) []Finding {
 	var out []Finding
 	for _, j := range jobs(f.Workflow) {
+		if f.HasParallelSteps(j.ID.Value) {
+			continue
+		}
 		for _, a := range actionSteps(j) {
 			if !strings.HasPrefix(strings.ToLower(a.Uses.Value), "actions/checkout@") {
 				continue

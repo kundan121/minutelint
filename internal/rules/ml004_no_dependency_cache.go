@@ -100,7 +100,7 @@ func missingCache(f *load.File, a *actionlint.ExecAction) string {
 func (r *noDependencyCacheRule) Check(f *load.File, _ Settings) []Finding {
 	var out []Finding
 	for _, j := range jobs(f.Workflow) {
-		if hasCacheStep(j) {
+		if hasCacheStep(j) || f.HasParallelSteps(j.ID.Value) {
 			continue
 		}
 		for _, a := range actionSteps(j) {

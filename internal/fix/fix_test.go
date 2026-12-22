@@ -146,7 +146,6 @@ func TestSkips(t *testing.T) {
 		src, reason string
 	}{
 		"flow job":          {"on: push\njobs:\n  b: {runs-on: x, steps: [{run: make}]}\n", "isn't a block mapping"},
-		"cancel false":      {"on: pull_request\nconcurrency:\n  group: g\n  cancel-in-progress: false\njobs:\n  t:\n    runs-on: x\n    timeout-minutes: 5\n    steps:\n      - run: make\n", "on purpose"},
 		"flow concurrency":  {"on: pull_request\nconcurrency: {group: g}\njobs:\n  t:\n    runs-on: x\n    timeout-minutes: 5\n    steps:\n      - run: make\n", "unusual concurrency layout"},
 		"block scalar last": {"on: pull_request\nconcurrency:\n  group: >-\n    g\njobs:\n  t:\n    runs-on: x\n    timeout-minutes: 5\n    steps:\n      - run: make\n", "unusual concurrency layout"},
 		"multi-line quoted": {"on: pull_request\nconcurrency:\n  group: \"ci-${{ github.workflow }}-\n    ${{ github.ref }}\"\njobs:\n  t:\n    runs-on: x\n    timeout-minutes: 5\n    steps:\n      - run: make\n", "unusual concurrency layout"},

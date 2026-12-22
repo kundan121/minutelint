@@ -3,6 +3,7 @@ package load
 import (
 	"bytes"
 	"regexp"
+	"slices"
 	"strings"
 
 	"github.com/rhysd/actionlint"
@@ -13,7 +14,7 @@ import (
 // minutelint isn't a validator, so a file that uses them still gets checked
 // instead of being reported as broken.
 //
-// Known gap: rules don't see the steps inside a parallel: block.
+// Rules don't see the steps inside a parallel: block, see HasParallelSteps.
 var newSyntaxRe = regexp.MustCompile(
 	`^unexpected key "queue" for "concurrency" section` +
 		`|^unexpected key "cache-mode" for "(workflow|job)" section` +
@@ -91,6 +92,29 @@ func root(src []byte) *yaml.Node {
 	return doc.Content[0]
 }
 
+// tree returns the YAML root, parsed once: rules ask per job, and some files
+// are huge.
+func (f *File) tree() *yaml.Node {
+	if !f.parsed {
+		f.yamlRoot, f.parsed = root(f.Source), true
+	}
+	return f.yamlRoot
+}
+
+// HasParallelSteps reports whether a job has a parallel: block. The parser
+// doesn't see the steps inside it, so a rule that concludes something from
+// what a job does not contain has to leave such a job alone.
+func (f *File) HasParallelSteps(job string) bool {
+	if !bytes.Contains(f.Source, []byte("parallel")) {
+		return false
+	}
+	steps := child(child(child(f.tree(), "jobs"), job), "steps")
+	if steps == nil {
+		return false
+	}
+	return slices.ContainsFunc(steps.Content, func(s *yaml.Node) bool { return child(s, "parallel") != nil })
+}
+
 // QueuesRuns reports whether a concurrency block has queue: max, which lets
 // more than one run wait. job is a job ID, or "" for the workflow's block.
 // GitHub rejects it together with cancel-in-progress: true.
@@ -98,11 +122,7 @@ func (f *File) QueuesRuns(job string) bool {
 	if !bytes.Contains(f.Source, []byte("queue")) {
 		return false
 	}
-	// Parsed once: this is asked for every job, and some files are huge.
-	if !f.parsed {
-		f.yamlRoot, f.parsed = root(f.Source), true
-	}
-	n := f.yamlRoot
+	n := f.tree()
 	if job != "" {
 		n = child(child(n, "jobs"), job)
 	}
