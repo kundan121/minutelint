@@ -21,6 +21,12 @@ jobs:
       - name: Generate the manifests
         shell: bash
         run: sh packaging/winget/gen.sh 0.1.1 manifests
+      # the runner's winget is too old to know manifest schema 1.28
+      - name: Update winget
+        shell: pwsh
+        run: |
+          Install-Module Microsoft.WinGet.Client -Force -Scope CurrentUser -Repository PSGallery
+          Repair-WinGetPackageManager -Latest -Force
       - name: Validate, install and run
         shell: pwsh
         run: |
