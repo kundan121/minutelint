@@ -191,7 +191,7 @@ jobs:
 		runs-on: ubuntu-latest
 		steps:
 			- run: make
-`, []string{"2:1"}},
+`, nil},
 		{"every job cancels", `
 on: pull_request
 jobs:
@@ -649,6 +649,128 @@ concurrency:
 jobs:
 	t:
 		runs-on: ubuntu-latest
+		steps:
+			- run: make
+`, nil},
+	})
+}
+
+func TestML002NotAWaste(t *testing.T) {
+	runCases(t, noConcurrencyCancel, []ruleCase{
+		{"explicit false on the job", `
+on: pull_request
+jobs:
+	t:
+		runs-on: ubuntu-latest
+		concurrency:
+			group: x
+			cancel-in-progress: false
+		steps:
+			- run: make
+`, nil},
+		{"only calls a reusable workflow", `
+on: pull_request
+jobs:
+	t:
+		uses: ./.github/workflows/x.yml
+`, nil},
+		{"a plain job next to a call", `
+on: pull_request
+jobs:
+	t:
+		uses: ./.github/workflows/x.yml
+	u:
+		runs-on: ubuntu-latest
+		steps:
+			- run: make
+`, []string{"1:5"}},
+	})
+}
+
+func TestML003NotDoubled(t *testing.T) {
+	runCases(t, duplicateTriggers, []ruleCase{
+		{"pull_request never fires on new commits", `
+on:
+	push:
+	pull_request:
+		types: [ready_for_review]
+jobs:
+	t:
+		runs-on: ubuntu-latest
+		steps:
+			- run: make
+`, nil},
+		{"guarded to forks", `
+on: [push, pull_request]
+jobs:
+	t:
+		if: github.event_name == 'push' || github.event.pull_request.head.repo.full_name != github.repository
+		runs-on: ubuntu-latest
+		steps:
+			- run: make
+	u:
+		needs: t
+		runs-on: ubuntu-latest
+		steps:
+			- run: make
+`, nil},
+		{"each job takes one event", `
+on: [push, pull_request]
+jobs:
+	t:
+		if: github.event_name == 'push'
+		runs-on: ubuntu-latest
+		steps:
+			- run: make
+	u:
+		if: ${{ github.event_name != 'push' }}
+		runs-on: ubuntu-latest
+		steps:
+			- run: make
+`, nil},
+		{"one job still runs twice", `
+on: [push, pull_request]
+jobs:
+	t:
+		if: github.event_name == 'push'
+		runs-on: ubuntu-latest
+		steps:
+			- run: make
+	u:
+		if: github.event_name == 'push' || github.event_name == 'pull_request'
+		runs-on: ubuntu-latest
+		steps:
+			- run: make
+`, []string{"1:6"}},
+		{"one concurrency group per branch", `
+on: [push, pull_request]
+concurrency:
+	group: ${{ github.head_ref || github.ref_name }}
+	cancel-in-progress: true
+jobs:
+	t:
+		runs-on: ubuntu-latest
+		steps:
+			- run: make
+`, nil},
+	})
+}
+
+func TestML007JobOffPushAndPR(t *testing.T) {
+	runCases(t, matrixExplosion, []ruleCase{
+		{"schedule only", `
+on:
+	push:
+	schedule:
+		- cron: '0 0 * * *'
+jobs:
+	t:
+		if: github.event_name == 'schedule' || (github.event_name == 'workflow_dispatch' && inputs.all)
+		runs-on: ubuntu-latest
+		strategy:
+			matrix:
+				a: [1, 2, 3, 4, 5, 6, 7]
+				b: [1, 2]
 		steps:
 			- run: make
 `, nil},
