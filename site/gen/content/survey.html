@@ -1,0 +1,72 @@
+<p>I ran <a href="https://github.com/kundan121/minutelint">minutelint</a> 0.1.1 over the workflow files of 1,000 popular public repos on 22 December 2026. This is what it found.</p>
+<p><a href="../survey-chart-repos.png"><img alt="Share of repos with at least one of three problems" src="../survey-chart-repos.png" width="1600" height="672"></a></p>
+<h2>No time limit</h2>
+<p>A job without <code>timeout-minutes</code> can run for 360 minutes before GitHub stops it.</p>
+<ul>
+<li>926 of 995 repos (93%) have at least one such job.</li>
+<li>439 repos (44%) set it on no job at all.</li>
+<li>Counted by job: 16,783 of 29,010 jobs (58%) have none.</li>
+</ul>
+<p><a href="../survey-chart-timeouts.png"><img alt="How many repos set timeout-minutes" src="../survey-chart-timeouts.png" width="1600" height="416"></a></p>
+<h2>Old PR runs that keep going</h2>
+<p>712 of the 923 repos with pull request workflows (77%) have at least one that doesn't cancel the previous run when new commits arrive. Some of these are short jobs like labelers, where cancelling saves very little.</p>
+<h2>PR commits that run twice</h2>
+<p>196 of those 923 repos (21%) have a workflow where <code>push</code> isn't limited to certain branches and <code>pull_request</code> is also set. A commit on a PR branch then starts two runs. This applies to branches in the same repo (maintainers, Dependabot and the like), not to pull requests from forks.</p>
+<h2>What this costs</h2>
+<p>I didn't measure money or minutes, so I won't guess. Standard runners are free for public repos; there the cost is waiting: a hung or outdated run holds a runner while other jobs queue. In a private repo the same workflow uses paid or included minutes.</p>
+<h2>Fixes</h2>
+<pre><code>on:
+  push:
+    branches: [main]          # not every branch
+  pull_request:
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15       # a bit above what the job really takes
+</code></pre>
+<h2>Method</h2>
+<ul>
+<li><strong>Repos:</strong> GitHub search, public, not a fork, not archived, not a mirror, pushed since 23 September 2026, sorted by stars. I took them in that order until 1,000 had workflow files (1,108 looked at, 108 had none). Stars ran from 507,498 down to 29,202.</li>
+<li><strong>Data:</strong> only the files in <code>.github/workflows</code> on the default branch, fetched read-only through the API.</li>
+<li><strong>Tool:</strong> minutelint 0.1.1. 13,908 workflow files; 60 of them (in 23 repos) didn't parse and weren't checked.</li>
+<li><strong>AI help:</strong> an AI agent I use ran the scan, checked the samples below and drafted this page.</li>
+<li><strong>Accuracy:</strong> 30 randomly sampled findings per rule, at most one per repo, each compared with its workflow file:</li>
+</ul>
+<table>
+<thead>
+<tr>
+<th>What</th>
+<th>Wrong in the sample</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Job with no time limit</td>
+<td>0 of 30</td>
+</tr>
+<tr>
+<td>PR runs not cancelled</td>
+<td>1 of 30 (the job had <code>if: false</code>)</td>
+</tr>
+<tr>
+<td>PR commit runs twice</td>
+<td>1 of 30 (per-job conditions already prevented it)</td>
+</tr>
+</tbody>
+</table>
+<p>A second count of the timeout numbers with a different YAML parser gave 16,781 jobs where minutelint gave 16,783, and the same 926 repos.</p>
+<p><strong>Before this scan</strong> I used these repos to find bugs in minutelint: v0.1.0 rejected newer workflow syntax and reported a number of things that weren't waste. Those fixes are in 0.1.1. Because the rules were improved on the same data, the error rates above may be a bit lower than you'd see on other repos.</p>
+<p><strong>What this leaves out</strong></p>
+<ul>
+<li>These are very popular public repos. It says nothing about private or small ones.</li>
+<li>A finding means the file allows the waste, not that it happened.</li>
+<li>Cancelling done by a third-party action instead of <code>concurrency</code> isn't recognised.</li>
+<li>186 of the jobs without a time limit are on self-hosted runners.</li>
+<li>The guess-based rules are not reported.</li>
+</ul>
+<p>The code that picks the repos, fetches the files and counts is in <a href="https://github.com/kundan121/minutelint/tree/main/scripts/scan"><code>scripts/scan</code></a>. The totals are in <a href="https://github.com/kundan121/minutelint/blob/main/scripts/scan/totals.json"><code>totals.json</code></a>. I'm not publishing the per-repo list; this isn't about any one project. Running it again later will pick a slightly different set.</p>
