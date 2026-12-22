@@ -1,0 +1,79 @@
+{
+  "selection": {
+    "date": "2026-12-22",
+    "query": "is:public fork:false archived:false mirror:false pushed:\u003e=2026-09-23 sort:stars-desc",
+    "candidates": 1108,
+    "no_workflow": 108,
+    "failed": 0,
+    "selected": 1000,
+    "max_stars": 507498,
+    "min_stars": 29202
+  },
+  "files": 13908,
+  "unparsed_files": 60,
+  "jobs": 33044,
+  "repos_parsed": 998,
+  "repos_with_pull_request": 923,
+  "repos_with_a_job_that_can_set_timeout": 995,
+  "jobs_without_timeout": 16783,
+  "self_hosted_jobs_without_timeout": 186,
+  "jobs_that_can_set_timeout": 29010,
+  "repos_with_no_timeout_at_all": 439,
+  "rules": {
+    "ML000": {
+      "repos": 23,
+      "files": 60,
+      "findings": 71
+    },
+    "ML001": {
+      "repos": 926,
+      "files": 8669,
+      "findings": 16783
+    },
+    "ML002": {
+      "repos": 712,
+      "files": 2171,
+      "findings": 2171
+    },
+    "ML003": {
+      "repos": 196,
+      "files": 407,
+      "findings": 407
+    },
+    "ML004": {
+      "repos": 510,
+      "files": 2218,
+      "findings": 3726
+    },
+    "ML005": {
+      "repos": 85,
+      "files": 114,
+      "findings": 138
+    },
+    "ML007": {
+      "repos": 107,
+      "files": 129,
+      "findings": 150
+    },
+    "ML008": {
+      "repos": 33,
+      "files": 58,
+      "findings": 58
+    },
+    "ML008-fork-guard": {
+      "repos": 591,
+      "files": 1851,
+      "findings": 1851
+    },
+    "ML009": {
+      "repos": 415,
+      "files": 1123,
+      "findings": 1535
+    },
+    "ML010": {
+      "repos": 121,
+      "files": 364,
+      "findings": 567
+    }
+  }
+}

@@ -1,6 +1,10 @@
 package main
 
-import "testing"
+import (
+	"os"
+	"path/filepath"
+	"testing"
+)
 
 func TestRepoID(t *testing.T) {
 	if got := repoID("repos/0007/.github/workflows/ci.yml"); got != "0007" {
@@ -27,5 +31,19 @@ func TestPickOnePerRepo(t *testing.T) {
 	got := pick(all, "ML001", 30, 1)
 	if len(got) != 2 || repoID(got[0].File) == repoID(got[1].File) {
 		t.Errorf("pick = %v", got)
+	}
+}
+
+func TestCheckEmpty(t *testing.T) {
+	dir := t.TempDir()
+	if err := checkEmpty(dir); err != nil {
+		t.Errorf("empty dir refused: %v", err)
+	}
+	// A run that failed half way leaves repos/ but no repos.json.
+	if err := os.Mkdir(filepath.Join(dir, "repos"), 0o750); err != nil {
+		t.Fatal(err)
+	}
+	if checkEmpty(dir) == nil {
+		t.Error("half a scan accepted")
 	}
 }

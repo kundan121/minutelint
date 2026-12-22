@@ -22,6 +22,7 @@ import (
 	"net/http"
 	"os"
 	"path/filepath"
+	"slices"
 	"sort"
 	"strings"
 	"time"
@@ -188,8 +189,8 @@ func fetch(args []string) error {
 	if err != nil {
 		return err
 	}
-	if _, err := os.Stat(filepath.Join(*out, "repos.json")); err == nil {
-		return errors.New("data directory already holds a scan")
+	if err := checkEmpty(*out); err != nil {
+		return err
 	}
 	base := fmt.Sprintf("is:public fork:false archived:false mirror:false pushed:>=%s",
 		day.AddDate(0, 0, -*days).Format(time.DateOnly))
@@ -261,6 +262,17 @@ func fetch(args []string) error {
 		return err
 	}
 	return writeJSON(filepath.Join(*out, "repos.json"), repos)
+}
+
+// checkEmpty refuses a directory with files from an earlier run, finished or
+// not: they would be counted along with the new ones.
+func checkEmpty(out string) error {
+	for _, name := range []string{"repos", "repos.json"} {
+		if _, err := os.Stat(filepath.Join(out, name)); !errors.Is(err, os.ErrNotExist) {
+			return fmt.Errorf("%s already holds a scan, or part of one", out)
+		}
+	}
+	return nil
 }
 
 func fetchBatch(token, out string, batch []candidate, n int, sel *Selection, repos *[]Repo) error {
@@ -398,12 +410,27 @@ type Totals struct {
 	Unparsed int `json:"unparsed_files"`
 	Jobs     int `json:"jobs"`
 	// Denominators, counted over files that parse.
-	ReposParsed   int              `json:"repos_parsed"`
-	ReposWithPR   int              `json:"repos_with_pull_request"`
-	JobsNoTimeout int              `json:"jobs_without_timeout"`
-	JobsCanSet    int              `json:"jobs_that_can_set_timeout"`
-	ReposNoLimits int              `json:"repos_with_no_timeout_at_all"`
-	Rules         map[string]Count `json:"rules"`
+	ReposParsed   int `json:"repos_parsed"`
+	ReposWithPR   int `json:"repos_with_pull_request"`
+	ReposCanSet   int `json:"repos_with_a_job_that_can_set_timeout"`
+	JobsNoTimeout int `json:"jobs_without_timeout"`
+	// Of those, the ones whose runs-on lists the self-hosted label.
+	SelfHostedNoTimeout int              `json:"self_hosted_jobs_without_timeout"`
+	JobsCanSet          int              `json:"jobs_that_can_set_timeout"`
+	ReposNoLimits       int              `json:"repos_with_no_timeout_at_all"`
+	Rules               map[string]Count `json:"rules"`
+}
+
+func selfHosted(r *actionlint.Runner) bool {
+	if r == nil {
+		return false
+	}
+	if r.LabelsExpr != nil && strings.Contains(r.LabelsExpr.Value, "self-hosted") {
+		return true
+	}
+	return slices.ContainsFunc(r.Labels, func(l *actionlint.String) bool {
+		return strings.Contains(l.Value, "self-hosted")
+	})
 }
 
 func onPR(w *actionlint.Workflow) bool {
@@ -462,12 +489,18 @@ func report(args []string) error {
 					continue
 				}
 				canSet++
-				if j.TimeoutMinutes != nil {
+				switch {
+				case j.TimeoutMinutes != nil:
 					set++
+				case selfHosted(j.RunsOn):
+					t.SelfHostedNoTimeout++
 				}
 			}
 		}
 		t.JobsCanSet += canSet
+		if canSet > 0 {
+			t.ReposCanSet++
+		}
 		t.JobsNoTimeout += canSet - set
 		if parsed {
 			t.ReposParsed++
