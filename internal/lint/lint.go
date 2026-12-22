@@ -55,6 +55,20 @@ func Run(paths []string, cfg *config.Config) (*Result, error) {
 	return res, nil
 }
 
+// CheckSource checks one workflow held in memory, such as one pasted into
+// the web page. path is only used to name the file. hasDocs stands in for the
+// repo that ML006 would otherwise look at.
+func CheckSource(path string, src []byte, hasDocs bool, cfg *config.Config) *Result {
+	f := load.Parse(path, src)
+	f.HasDocs = &hasDocs
+	res := &Result{
+		Files:    []string{filepath.ToSlash(path)},
+		Findings: append([]rules.Finding{}, CheckFile(f, cfg)...),
+	}
+	Sort(res.Findings)
+	return res
+}
+
 // CheckFile runs every enabled rule on one file.
 func CheckFile(f *load.File, cfg *config.Config) []rules.Finding {
 	if f.Workflow == nil || len(f.Errors) > 0 {

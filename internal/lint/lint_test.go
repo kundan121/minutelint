@@ -196,3 +196,25 @@ func TestSort(t *testing.T) {
 		t.Errorf("got %s", strings.Join(got, " "))
 	}
 }
+
+func TestCheckSource(t *testing.T) {
+	src := []byte("on: push\njobs:\n  a:\n    runs-on: ubuntu-latest\n    timeout-minutes: 5\n    steps:\n      - run: make\n")
+	for _, tc := range []struct {
+		hasDocs bool
+		want    string
+	}{
+		{true, "ML006@1:5"},
+		{false, ""},
+	} {
+		res := CheckSource("workflow.yml", src, tc.hasDocs, nil)
+		if got := ids(res.Findings); got != tc.want {
+			t.Errorf("hasDocs=%v: got %q, want %q", tc.hasDocs, got, tc.want)
+		}
+		if len(res.Files) != 1 || res.Files[0] != "workflow.yml" {
+			t.Errorf("files = %v", res.Files)
+		}
+	}
+	if got := CheckSource("workflow.yml", []byte("not a workflow"), true, nil); len(got.Findings) == 0 || got.Findings[0].RuleID != SyntaxRuleID {
+		t.Errorf("invalid file: %+v", got.Findings)
+	}
+}
