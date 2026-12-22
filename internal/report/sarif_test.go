@@ -129,7 +129,7 @@ func TestSARIFContent(t *testing.T) {
 		t.Errorf("got %d rules, first %s", len(d.Rules), d.Rules[0].ID)
 	}
 	for _, r := range d.Rules[1:] {
-		if r.HelpURI != ruleDocURI+r.ID+".md" || r.ShortDescription.Text == "" {
+		if r.HelpURI != ruleDocURI+r.ID+"/" || r.ShortDescription.Text == "" {
 			t.Errorf("rule %s: help %q, description %q", r.ID, r.HelpURI, r.ShortDescription.Text)
 		}
 	}

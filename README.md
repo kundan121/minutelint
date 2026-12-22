@@ -52,6 +52,8 @@ docker run --rm -v "$PWD:/work" ghcr.io/kundan121/minutelint
 actionlint tells you your workflow is valid, zizmor tells you it's safe,
 minutelint tells you what it costs.
 
+Try it in your browser: https://kundan121.github.io/minutelint/ (your file is not uploaded).
+
 ## Why
 
 A job without `timeout-minutes` can run for 360 minutes before GitHub stops
@@ -115,16 +117,16 @@ a real repo.
 
 | ID | Name | Severity | What |
 |---|---|---|---|
-| [ML001](docs/rules/ML001.md) | missing-timeout | warning | job has no `timeout-minutes`, so the 360-minute default applies |
-| [ML002](docs/rules/ML002.md) | no-concurrency-cancel | warning | `pull_request` workflow doesn't cancel superseded runs |
-| [ML003](docs/rules/ML003.md) | duplicate-triggers | warning | `push` on all branches plus `pull_request` runs PR commits twice |
-| [ML004](docs/rules/ML004.md) | no-dependency-cache | info | setup-node/python/go/java without a dependency cache |
-| [ML005](docs/rules/ML005.md) | expensive-runner | info | macOS/Windows runner for steps that look platform-neutral |
-| [ML006](docs/rules/ML006.md) | no-path-filter | info | `push`/`pull_request` without `paths` filters in a repo with docs |
-| [ML007](docs/rules/ML007.md) | matrix-explosion | warning | matrix expands to more than 12 jobs on push/pull_request |
-| [ML008](docs/rules/ML008.md) | frequent-schedule | warning | cron more often than every 15 minutes, or no fork guard (info) |
-| [ML009](docs/rules/ML009.md) | full-history-checkout | info | `fetch-depth: 0` with nothing that needs the history |
-| [ML010](docs/rules/ML010.md) | timeout-too-high | info | `timeout-minutes` above 120 on a GitHub-hosted runner |
+| [ML001](https://kundan121.github.io/minutelint/rules/ML001/) | missing-timeout | warning | job has no `timeout-minutes`, so the 360-minute default applies |
+| [ML002](https://kundan121.github.io/minutelint/rules/ML002/) | no-concurrency-cancel | warning | `pull_request` workflow doesn't cancel superseded runs |
+| [ML003](https://kundan121.github.io/minutelint/rules/ML003/) | duplicate-triggers | warning | `push` on all branches plus `pull_request` runs PR commits twice |
+| [ML004](https://kundan121.github.io/minutelint/rules/ML004/) | no-dependency-cache | info | setup-node/python/go/java without a dependency cache |
+| [ML005](https://kundan121.github.io/minutelint/rules/ML005/) | expensive-runner | info | macOS/Windows runner for steps that look platform-neutral |
+| [ML006](https://kundan121.github.io/minutelint/rules/ML006/) | no-path-filter | info | `push`/`pull_request` without `paths` filters in a repo with docs |
+| [ML007](https://kundan121.github.io/minutelint/rules/ML007/) | matrix-explosion | warning | matrix expands to more than 12 jobs on push/pull_request |
+| [ML008](https://kundan121.github.io/minutelint/rules/ML008/) | frequent-schedule | warning | cron more often than every 15 minutes, or no fork guard (info) |
+| [ML009](https://kundan121.github.io/minutelint/rules/ML009/) | full-history-checkout | info | `fetch-depth: 0` with nothing that needs the history |
+| [ML010](https://kundan121.github.io/minutelint/rules/ML010/) | timeout-too-high | info | `timeout-minutes` above 120 on a GitHub-hosted runner |
 
 The info rules are guesses and can be wrong. Every rule can be turned off in
 `.minutelint.yml` or with an inline `# minutelint:ignore ML00X` comment, and
