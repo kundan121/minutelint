@@ -638,3 +638,19 @@ func TestEveryRuleHasDocs(t *testing.T) {
 		}
 	}
 }
+
+func TestML002QueueMax(t *testing.T) {
+	runCases(t, noConcurrencyCancel, []ruleCase{
+		{"queue: max is deliberate", `
+on: pull_request
+concurrency:
+	group: ${{ github.ref }}
+	queue: max
+jobs:
+	t:
+		runs-on: ubuntu-latest
+		steps:
+			- run: make
+`, nil},
+	})
+}
