@@ -30,6 +30,16 @@ func hasDocs(root string) bool {
 	return len(md) > 0
 }
 
+// repoHasDocs is what the caller said, or else what hasDocs finds in the
+// repo around a file in .github/workflows.
+func repoHasDocs(f *load.File) bool {
+	if f.HasDocs != nil {
+		return *f.HasDocs
+	}
+	root, ok := f.RepoRoot()
+	return ok && hasDocs(root)
+}
+
 // Things that mean the workflow is about docs, so docs changes should run it.
 var docsTools = []string{
 	"mkdocs", "sphinx", "docusaurus", "vitepress", "mdbook", "hugo", "jekyll",
@@ -82,8 +92,7 @@ func isDocsWorkflow(f *load.File) bool {
 }
 
 func (r *noPathFilterRule) Check(f *load.File, _ Settings) []Finding {
-	root, ok := f.RepoRoot()
-	if !ok || !hasDocs(root) || isDocsWorkflow(f) {
+	if !repoHasDocs(f) || isDocsWorkflow(f) {
 		return nil
 	}
 	for _, e := range f.Workflow.On {

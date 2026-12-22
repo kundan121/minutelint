@@ -43,6 +43,22 @@ jobs:
         with:
           version: v2.16.0
 
+  # The browser build must report the same as the command-line tool.
+  parity:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-go@v6
+        with:
+          go-version-file: go.mod
+      - name: Build the command-line tool and the browser build
+        run: |
+          go build -trimpath -o bin/minutelint ./cmd/minutelint
+          GOOS=js GOARCH=wasm go vet ./cmd/minutelint-wasm
+          sh scripts/build-wasm.sh bin
+      - run: node site/test/parity.mjs bin/minutelint bin/minutelint.wasm bin/wasm_exec.js
+
   # Runs action.yml from this checkout, building minutelint from source.
   action:
     runs-on: ubuntu-latest
