@@ -776,3 +776,24 @@ jobs:
 `, nil},
 	})
 }
+
+// Steps inside parallel: can't be seen, so the guess rules stay quiet.
+func TestParallelStepsStayQuiet(t *testing.T) {
+	src := `
+on: push
+jobs:
+	t:
+		runs-on: macos-latest
+		steps:
+			- uses: actions/checkout@v4
+				with:
+					fetch-depth: 0
+			- uses: actions/setup-python@v5
+			- parallel:
+					- run: xcodebuild
+					- run: git describe
+`
+	for _, r := range []Rule{noDependencyCache, expensiveRunner, fullHistoryCheckout} {
+		runCases(t, r, []ruleCase{{r.ID(), src, nil}})
+	}
+}

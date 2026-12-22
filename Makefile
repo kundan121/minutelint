@@ -5,7 +5,7 @@ RUN     = $(DOCKER) run --rm -v "$(CURDIR)":/src -w /src \
           -v minutelint-gomod:/go/pkg/mod -v minutelint-gocache:/root/.cache \
           $(IMAGE)
 
-.PHONY: image test lint build licenses snapshot demo
+.PHONY: image test lint build wasm parity licenses snapshot demo
 
 image:
 	$(DOCKER) build -f Dockerfile.dev -t $(IMAGE) .
@@ -18,6 +18,16 @@ lint: image
 
 build: image
 	$(RUN) go build -trimpath -o bin/minutelint ./cmd/minutelint
+
+# The browser build, plus the two things parity needs next to it.
+wasm: image
+	$(RUN) sh -c 'CGO_ENABLED=0 go build -trimpath -o bin/minutelint ./cmd/minutelint && sh scripts/build-wasm.sh bin'
+
+# Browser results must match the command-line tool on every test file.
+NODE ?= node:22-alpine
+parity: wasm
+	$(DOCKER) run --rm -v "$(CURDIR)":/src -w /src $(NODE) \
+	  node site/test/parity.mjs bin/minutelint bin/minutelint.wasm bin/wasm_exec.js
 
 # Refresh third_party/licenses from the modules the binary uses.
 licenses: image

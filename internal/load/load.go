@@ -28,6 +28,9 @@ type File struct {
 	Workflow *actionlint.Workflow
 	// Errors are parse errors reported by actionlint.
 	Errors []*actionlint.Error
+	// HasDocs says whether the repo has docs, for callers that have the
+	// source but no repo on disk. Nil means "look next to Path".
+	HasDocs *bool
 
 	lines    []string
 	yamlRoot *yaml.Node
