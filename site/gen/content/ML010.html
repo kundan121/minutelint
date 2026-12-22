@@ -1,0 +1,24 @@
+<p><strong>Short answer:</strong> a bit above what the job takes on a slow day. Look at recent run times in the Actions tab. For a job that normally takes 6 minutes, 15 is plenty. minutelint only complains above 120 on GitHub-hosted runners.</p>
+
+<h2>Why it costs minutes</h2>
+<p>A timeout only protects you if it is close to the real run time. With <code>timeout-minutes: 300</code>, a hung 10-minute job still runs, and is billed, for five hours. The default without any setting is <a href="https://docs.github.com/en/actions/reference/workflows-and-actions/workflow-syntax#jobsjob_idtimeout-minutes">360 minutes</a>.</p>
+
+<h2>Fix</h2>
+<pre class="fix"><code>on: pull_request
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v7
+      - run: make test
+</code></pre>
+
+<h2>When not to do it</h2>
+<ul>
+<li>Jobs that really do take hours, such as long builds or test farms. Raise the limit with <code>max-timeout-minutes</code> in <code>.minutelint.yml</code> or ignore the line. A GitHub-hosted job can't go past <a href="https://docs.github.com/en/actions/reference/limits">6 hours</a> anyway.</li>
+<li>Self-hosted runners, where jobs may run for up to <a href="https://docs.github.com/en/actions/reference/limits">5 days</a> and no per-minute price applies. minutelint skips them.</li>
+</ul>

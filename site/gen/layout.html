@@ -1,0 +1,71 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' 'wasm-unsafe-eval'; style-src 'self'; img-src 'self'; connect-src 'self'; base-uri 'none'; form-action 'none'">
+<title>{{.Title}}</title>
+<meta name="description" content="{{.Description}}">
+<link rel="canonical" href="{{.URL}}">
+<meta property="og:type" content="website">
+<meta property="og:title" content="{{.Title}}">
+<meta property="og:description" content="{{.Description}}">
+<meta property="og:url" content="{{.URL}}">
+<meta property="og:image" content="{{.Image}}">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="icon" href="{{.Root}}icon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="{{.Root}}style.css">
+{{- if .App}}
+<script src="{{.Root}}wasm_exec.js" defer></script>
+<script src="{{.Root}}app.js" defer></script>
+{{- end}}
+</head>
+<body>
+<header>
+<a class="brand" href="{{.Root}}">minutelint</a>
+<nav><a href="{{.Root}}">Check a workflow</a> <a href="{{.Root}}rules/">Rules</a> <a href="https://github.com/kundan121/minutelint">GitHub</a></nav>
+</header>
+<main>
+<h1>{{.Heading}}</h1>
+{{- if .Rule}}
+<p class="rule-id"><code>{{.Rule}} {{.Name}}</code> &middot; {{.Severity}}</p>
+{{- end}}
+{{.Body}}
+{{- if .App}}
+<div class="tool">
+<div class="buttons">
+<button type="button" id="load-example">Load the example</button>
+<button type="button" id="copy-link">Copy link to the example</button>
+</div>
+<label for="workflow">Your workflow file</label>
+<textarea id="workflow" rows="16" wrap="off" spellcheck="false" autocapitalize="off" autocomplete="off" placeholder="Paste the contents of a file from .github/workflows here"></textarea>
+<label class="check"><input type="checkbox" id="has-docs" checked> My repo has a README or a <code>docs/</code> folder (needed for ML006)</label>
+<p id="status" role="status">Loading the linter&hellip;</p>
+<ul id="findings"></ul>
+<noscript><p>This page needs JavaScript and WebAssembly. The <a href="https://github.com/kundan121/minutelint">command-line tool</a> does the same checks.</p></noscript>
+<template id="example">{{.Example}}</template>
+</div>
+{{- end}}
+{{- if eq .Content "rules.html"}}
+<table>
+<thead><tr><th>Rule</th><th>Question</th><th>Severity</th></tr></thead>
+<tbody>
+{{- range .Rules}}
+<tr><td><a href="{{.ID}}/">{{.ID}}</a></td><td><a href="{{.ID}}/">{{.Heading}}</a></td><td>{{.Severity}}</td></tr>
+{{- end}}
+</tbody>
+</table>
+{{- end}}
+{{- if .Rule}}
+<hr>
+<p>Standard GitHub-hosted runners are <a href="https://docs.github.com/en/billing/concepts/product-billing/github-actions">free in public repositories</a>. There a fix like this saves waiting time, not money.</p>
+<p><a href="{{.Root}}">Check your own workflow for this</a> in the browser, or run <a href="https://github.com/kundan121/minutelint">minutelint</a> on your repo. To silence the rule on one line, add <code># minutelint:ignore {{.Rule}}</code>.</p>
+{{- end}}
+</main>
+<footer>
+<p>minutelint is open source (MIT). This site has no analytics, ads or cookies of its own, and is hosted on GitHub Pages. <a href="{{.Root}}licenses.html">Third-party licences</a>.</p>
+</footer>
+</body>
+</html>

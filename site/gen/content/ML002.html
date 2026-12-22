@@ -1,0 +1,25 @@
+<p><strong>Short answer:</strong> give the workflow a <code>concurrency</code> group and set <code>cancel-in-progress: true</code>. A new run in the same group then cancels the one that is still running (<a href="https://docs.github.com/en/actions/how-tos/write-workflows/choose-when-workflows-run/control-workflow-concurrency">control workflow concurrency</a>).</p>
+
+<h2>Why it costs minutes</h2>
+<p>Every push to a pull request starts a new run. Without cancellation the older run carries on to the end, although its result is already out of date. Three quick fix-up commits mean three full runs.</p>
+
+<h2>Fix</h2>
+<pre class="fix"><code>on: pull_request
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v7
+      - run: make test
+</code></pre>
+<p>If the same workflow also runs on pushes to <code>main</code> and you don't want those cancelled, use <code>cancel-in-progress: ${{ github.event_name == 'pull_request' }}</code>. <code>minutelint fix</code> adds the block for you.</p>
+
+<h2>When not to do it</h2>
+<ul>
+<li>Deploys, releases and anything that changes something outside the runner. Stopping half way can leave it in a bad state.</li>
+<li>If you need every commit's run: by default only one run can be <em>pending</em> in a group, so a queued run can be replaced even without <code>cancel-in-progress</code> (<a href="https://docs.github.com/en/actions/concepts/workflows-and-actions/concurrency">concurrency</a>). There is a <code>queue: max</code> setting for keeping them, which can't be combined with <code>cancel-in-progress: true</code>.</li>
+</ul>

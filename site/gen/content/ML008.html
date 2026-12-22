@@ -1,0 +1,27 @@
+<p><strong>Short answer:</strong> as seldom as you can live with. GitHub's shortest interval is <a href="https://docs.github.com/en/actions/reference/workflows-and-actions/events-that-trigger-workflows#schedule">once every 5 minutes</a>. minutelint warns below 15.</p>
+
+<h2>Why it costs minutes</h2>
+<p><code>*/5 * * * *</code> asks for 288 runs a day. At one billed minute each, that is 8,640 minutes in 30 days. GitHub may run fewer: scheduled runs can be delayed or dropped when load is high, especially at the start of each hour (<a href="https://docs.github.com/en/actions/reference/workflows-and-actions/events-that-trigger-workflows#schedule">schedule</a>).</p>
+
+<h2>Fix</h2>
+<p>Run less often, and keep the job to your own repository:</p>
+<pre class="fix"><code>on:
+  schedule:
+    - cron: '17 */6 * * *'
+jobs:
+  nightly:
+    if: github.repository == 'owner/repo'
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v7
+      - run: make nightly
+</code></pre>
+<p>Replace <code>owner/repo</code> with yours. GitHub <a href="https://docs.github.com/en/actions/how-tos/manage-workflow-runs/disable-and-enable-workflows">disables scheduled workflows in forks</a> of public repositories by default. The <code>if:</code> still stops the job where someone has turned them on.</p>
+
+<h2>When not to do it</h2>
+<ul>
+<li>Something that really must be checked every few minutes. An outside monitoring service may suit that better, since scheduled runs can be late.</li>
+<li>You want forks to run the schedule, for example in a template repository. Leave the <code>if:</code> out.</li>
+<li>In a public repository, scheduled workflows are also <a href="https://docs.github.com/en/actions/reference/workflows-and-actions/events-that-trigger-workflows#schedule">switched off after 60 days without activity</a>. Schedules only run on the default branch.</li>
+</ul>

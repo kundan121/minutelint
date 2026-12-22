@@ -1,0 +1,24 @@
+<p><strong>Short answer:</strong> yes. For standard GitHub-hosted runners the <a href="https://docs.github.com/en/billing/reference/actions-runner-pricing">list prices</a> per minute were $0.006 for Linux (2-core x64), $0.010 for Windows and $0.062 for macOS when I checked in December 2026. That makes Windows about 1.7 times and macOS about 10 times the Linux price.</p>
+
+<h2>Why it costs minutes</h2>
+<p>A lint or formatting job gives the same result on Linux, so running it on macOS pays ten times as much for it. Each job is also <a href="https://docs.github.com/en/billing/reference/actions-runner-pricing">rounded up to a whole minute</a>.</p>
+
+<h2>Fix</h2>
+<pre class="fix"><code>on: pull_request
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  lint:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v7
+      - run: make lint
+</code></pre>
+
+<h2>When not to do it</h2>
+<ul>
+<li>The job builds or tests something for that system: Xcode, code signing, MSBuild, PowerShell on Windows.</li>
+<li>You run tests there on purpose to prove they pass. minutelint only guesses from the steps; if it is wrong, ignore the line or put the system in the job name, such as <code>test-macos</code>.</li>
+</ul>
