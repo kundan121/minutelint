@@ -823,6 +823,12 @@ jobs:
 		steps:
 			- run: make
 `, []string{"1:6"}},
+		{"negated fork", fmt.Sprintf(two, "github.event_name == 'push' || !(github.event.pull_request.head.repo.fork)"), []string{"1:6"}},
+		{"negated fork with a space", fmt.Sprintf(two, "github.event_name == 'push' || ! github.event.pull_request.head.repo.fork"), []string{"1:6"}},
+		{"negated repo comparison", fmt.Sprintf(two, "github.event_name == 'push' || !(github.event.pull_request.head.repo.full_name != github.repository)"), []string{"1:6"}},
+		{"forks only by id", fmt.Sprintf(two, "github.event_name == 'push' || github.event.pull_request.head.repo.id != github.event.repository.id"), nil},
+		{"unrelated negation", fmt.Sprintf(two, "github.event_name == 'push' && !(cancelled())"), nil},
+		{"negation around a quoted paren", fmt.Sprintf(two, "github.event_name == 'push' && !(contains('a)', github.event_name))"), []string{"1:6"}},
 	})
 	matrix := `
 on: %s
@@ -839,6 +845,8 @@ jobs:
 `
 	runCases(t, matrixExplosion, []ruleCase{
 		{"negated group", fmt.Sprintf(matrix, "push", "${{ !(github.event_name == 'schedule') }}"), []string{"7:7"}},
+		{"negated group with a space", fmt.Sprintf(matrix, "push", "${{ ! (github.event_name == 'schedule') }}"), []string{"7:7"}},
+		{"unrelated negation", fmt.Sprintf(matrix, "push", "github.event_name == 'schedule' && !(cancelled())"), nil},
 		{"pull_request_target still runs", fmt.Sprintf(matrix, "pull_request_target", "github.event_name != 'push' && github.event_name != 'pull_request'"), []string{"7:7"}},
 	})
 }

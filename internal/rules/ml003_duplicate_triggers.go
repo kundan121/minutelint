@@ -49,13 +49,17 @@ func sharesBranchGroup(c *actionlint.Concurrency) bool {
 }
 
 // Conditions that are only true for a pull request from a fork.
-var forksOnly = regexp.MustCompile(`pull_request\.head\.repo\.(full_name|owner\.login)\s*!=` +
+var forksOnly = regexp.MustCompile(`pull_request\.head\.repo\.(full_name|owner\.login|id)\s*!=` +
 	`|!=\s*github\.event\.pull_request\.head\.repo\.` +
 	`|(^|[^!\w.])github\.event\.pull_request\.head\.repo\.fork(\s*==\s*true)?\s*($|\)|\||&|\})`)
 
 // runsOnce reports whether an if: keeps a job from running for both the push
 // and the pull request of one commit. pr is the pull request trigger's name.
 func runsOnce(cond, pr string) bool {
+	cond = spaceAfterNot.ReplaceAllString(cond, "!")
+	if negatesTrigger(cond) {
+		return false
+	}
 	// The usual guard: push covers branches in this repo, pull_request forks.
 	return forksOnly.MatchString(cond) ||
 		onlyOn(cond, "push") || onlyOn(cond, "pull_request", "pull_request_target") ||
