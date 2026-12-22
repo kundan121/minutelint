@@ -1,0 +1,31 @@
+# Checks the install methods that need something other than Linux or Docker.
+name: installs
+on:
+  pull_request:
+    paths: ['packaging/**', '.github/workflows/installs.yml']
+  workflow_dispatch:
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+permissions:
+  contents: read
+jobs:
+  winget:
+    runs-on: windows-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v5
+      - name: Generate the manifests
+        shell: bash
+        run: sh packaging/winget/gen.sh 0.1.1 manifests
+      - name: Validate, install and run
+        shell: pwsh
+        run: |
+          winget --version
+          winget validate --manifest manifests
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          winget settings --enable LocalManifestFiles
+          winget install --manifest manifests --accept-package-agreements --accept-source-agreements --disable-interactivity
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          $env:PATH = [Environment]::GetEnvironmentVariable('PATH','User') + ';' + [Environment]::GetEnvironmentVariable('PATH','Machine')
+          minutelint --version

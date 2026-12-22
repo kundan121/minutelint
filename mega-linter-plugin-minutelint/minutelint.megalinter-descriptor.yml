@@ -1,0 +1,48 @@
+# MegaLinter plugin for minutelint. Use it from .mega-linter.yml:
+#
+#   PLUGINS:
+#     - https://raw.githubusercontent.com/kundan121/minutelint/main/mega-linter-plugin-minutelint/minutelint.megalinter-descriptor.yml
+#
+# https://megalinter.io/latest/plugins/
+descriptor_id: ACTION
+descriptor_type: tooling_format
+descriptor_flavors:
+  - all_flavors
+file_extensions:
+  - ".yml"
+  - ".yaml"
+file_names_regex: []
+linters:
+  - linter_name: minutelint
+    name: ACTION_MINUTELINT
+    linter_url: https://github.com/kundan121/minutelint
+    linter_repo: https://github.com/kundan121/minutelint
+    linter_spdx_license: MIT
+    linter_text: minutelint finds the GitHub Actions minutes your workflows waste.
+    files_sub_directory: .github/workflows
+    config_file_name: .minutelint.yml
+    cli_config_arg_name: "--config"
+    cli_lint_mode: list_of_files
+    cli_version_arg_name: "--version"
+    cli_help_arg_name: "--help"
+    cli_lint_errors_count: regex_number
+    cli_lint_errors_regex: "([0-9]+) findings? in"
+    can_output_sarif: true
+    cli_sarif_args:
+      - "--format"
+      - "sarif"
+    examples:
+      - "minutelint .github/workflows/ci.yml"
+    install:
+      dockerfile:
+        - |-
+          # renovate: datasource=docker depName=ghcr.io/kundan121/minutelint
+          ARG ACTION_MINUTELINT_VERSION=0.1.1
+        - |-
+          RUN ARCH="$(uname -m | sed -e s/x86_64/amd64/ -e s/aarch64/arm64/)" \
+            && BASE="https://github.com/kundan121/minutelint/releases/download/v${ACTION_MINUTELINT_VERSION}" \
+            && FILE="minutelint_${ACTION_MINUTELINT_VERSION}_linux_${ARCH}.tar.gz" \
+            && wget -q "$BASE/$FILE" "$BASE/checksums.txt" \
+            && grep " $FILE\$" checksums.txt | sha256sum -c - \
+            && tar -xzf "$FILE" -C /usr/bin minutelint \
+            && rm "$FILE" checksums.txt
