@@ -1,0 +1,69 @@
+name: install-check
+
+# Installs a published release the ways the README says to, on clean runners,
+# including the arm64 ones. Runs by hand after a release, or when this file
+# changes.
+on:
+  workflow_dispatch:
+  pull_request:
+    paths:
+      - .github/workflows/install-check.yml
+
+concurrency:
+  group: install-check-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+env:
+  GH_TOKEN: ${{ github.token }}
+
+jobs:
+  install:
+    strategy:
+      fail-fast: false
+      matrix:
+        os:
+          - ubuntu-latest
+          - ubuntu-24.04-arm
+          - macos-latest
+          - macos-15-intel
+          - windows-latest
+          - windows-11-arm
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 10
+    steps:
+      - name: Find the latest release
+        shell: bash
+        run: |
+          tag=$(gh release view --repo "$GITHUB_REPOSITORY" --json tagName --jq .tagName)
+          echo "TAG=$tag" >> "$GITHUB_ENV"
+      - name: Release binary
+        shell: bash
+        run: |
+          case "$RUNNER_OS" in Linux) os=linux ;; macOS) os=darwin ;; *) os=windows ;; esac
+          case "$RUNNER_ARCH" in X64) arch=amd64 ;; ARM64) arch=arm64 ;; esac
+          ext=tar.gz
+          if [ "$os" = windows ]; then ext=zip; fi
+          file="minutelint_${TAG#v}_${os}_${arch}.${ext}"
+          gh release download "$TAG" --repo "$GITHUB_REPOSITORY" --pattern "$file" --pattern checksums.txt
+          grep " ${file}\$" checksums.txt > want.txt
+          if command -v sha256sum > /dev/null; then sha256sum -c want.txt; else shasum -a 256 -c want.txt; fi
+          if [ "$ext" = zip ]; then 7z x -y "$file" > /dev/null; else tar -xzf "$file"; fi
+          got=$(./minutelint -version)
+          echo "$got"
+          [ "$got" = "minutelint ${TAG#v}" ]
+      # go install needs no dependency cache here.
+      - uses: actions/setup-go@v6 # minutelint:ignore ML004
+        with:
+          go-version: stable
+          cache: false
+      - name: go install
+        shell: bash
+        run: |
+          go install "github.com/kundan121/minutelint/cmd/minutelint@$TAG"
+          got=$("$(go env GOPATH)/bin/minutelint" -version)
+          echo "$got"
+          # v0.1.0 was built before go install builds knew their version.
+          if [ "$TAG" != v0.1.0 ]; then [ "$got" = "minutelint ${TAG#v}" ]; fi
