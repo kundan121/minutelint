@@ -25,7 +25,7 @@
               "shortDescription": {
                 "text": "job has no timeout-minutes, so the 360-minute default applies"
               },
-              "helpUri": "https://github.com/kundan121/minutelint/blob/main/docs/rules/ML001.md",
+              "helpUri": "https://kundan121.github.io/minutelint/rules/ML001/",
               "defaultConfiguration": {
                 "level": "warning"
               }
@@ -36,7 +36,7 @@
               "shortDescription": {
                 "text": "pull_request workflow doesn't cancel superseded runs"
               },
-              "helpUri": "https://github.com/kundan121/minutelint/blob/main/docs/rules/ML002.md",
+              "helpUri": "https://kundan121.github.io/minutelint/rules/ML002/",
               "defaultConfiguration": {
                 "level": "warning"
               }
@@ -47,7 +47,7 @@
               "shortDescription": {
                 "text": "push on all branches plus pull_request runs PR commits twice"
               },
-              "helpUri": "https://github.com/kundan121/minutelint/blob/main/docs/rules/ML003.md",
+              "helpUri": "https://kundan121.github.io/minutelint/rules/ML003/",
               "defaultConfiguration": {
                 "level": "warning"
               }
@@ -58,7 +58,7 @@
               "shortDescription": {
                 "text": "setup-node/python/go/java without a dependency cache"
               },
-              "helpUri": "https://github.com/kundan121/minutelint/blob/main/docs/rules/ML004.md",
+              "helpUri": "https://kundan121.github.io/minutelint/rules/ML004/",
               "defaultConfiguration": {
                 "level": "note"
               }
@@ -69,7 +69,7 @@
               "shortDescription": {
                 "text": "macOS/Windows runner for steps that look platform-neutral"
               },
-              "helpUri": "https://github.com/kundan121/minutelint/blob/main/docs/rules/ML005.md",
+              "helpUri": "https://kundan121.github.io/minutelint/rules/ML005/",
               "defaultConfiguration": {
                 "level": "note"
               }
@@ -80,7 +80,7 @@
               "shortDescription": {
                 "text": "push/pull_request without paths filters in a repo with docs"
               },
-              "helpUri": "https://github.com/kundan121/minutelint/blob/main/docs/rules/ML006.md",
+              "helpUri": "https://kundan121.github.io/minutelint/rules/ML006/",
               "defaultConfiguration": {
                 "level": "note"
               }
@@ -91,7 +91,7 @@
               "shortDescription": {
                 "text": "matrix expands to more jobs than the limit on push/pull_request"
               },
-              "helpUri": "https://github.com/kundan121/minutelint/blob/main/docs/rules/ML007.md",
+              "helpUri": "https://kundan121.github.io/minutelint/rules/ML007/",
               "defaultConfiguration": {
                 "level": "warning"
               }
@@ -102,7 +102,7 @@
               "shortDescription": {
                 "text": "schedule runs very often, or forks can run it too"
               },
-              "helpUri": "https://github.com/kundan121/minutelint/blob/main/docs/rules/ML008.md",
+              "helpUri": "https://kundan121.github.io/minutelint/rules/ML008/",
               "defaultConfiguration": {
                 "level": "warning"
               }
@@ -113,7 +113,7 @@
               "shortDescription": {
                 "text": "checkout with fetch-depth: 0 and nothing that needs the history"
               },
-              "helpUri": "https://github.com/kundan121/minutelint/blob/main/docs/rules/ML009.md",
+              "helpUri": "https://kundan121.github.io/minutelint/rules/ML009/",
               "defaultConfiguration": {
                 "level": "note"
               }
@@ -124,7 +124,7 @@
               "shortDescription": {
                 "text": "timeout-minutes above the limit on a GitHub-hosted runner"
               },
-              "helpUri": "https://github.com/kundan121/minutelint/blob/main/docs/rules/ML010.md",
+              "helpUri": "https://kundan121.github.io/minutelint/rules/ML010/",
               "defaultConfiguration": {
                 "level": "note"
               }

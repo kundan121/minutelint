@@ -15,7 +15,7 @@ const (
 	sarifSchema  = "https://docs.oasis-open.org/sarif/sarif/v2.1.0/errata01/os/schemas/sarif-schema-2.1.0.json"
 	sarifVersion = "2.1.0"
 	infoURI      = "https://github.com/kundan121/minutelint"
-	ruleDocURI   = infoURI + "/blob/main/docs/rules/"
+	ruleDocURI   = "https://kundan121.github.io/minutelint/rules/"
 )
 
 // The subset of SARIF 2.1.0 that minutelint writes. Field names follow the
@@ -119,7 +119,7 @@ func sarifRules(findings []rules.Finding) ([]sarifRule, map[string]int) {
 			ID:                   r.ID(),
 			Name:                 r.Name(),
 			ShortDescription:     sarifMessage{r.Summary()},
-			HelpURI:              ruleDocURI + r.ID() + ".md",
+			HelpURI:              ruleDocURI + r.ID() + "/",
 			DefaultConfiguration: sarifRuleLevel{sarifLevel(r.DefaultSeverity())},
 		})
 	}
