@@ -1,0 +1,14 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1280" height="640" viewBox="0 0 1280 640">
+  <rect width="1280" height="640" fill="#0d1117"/>
+  <g transform="translate(120,128)" fill="none" stroke="#f0883e" stroke-width="10" stroke-linecap="round">
+    <circle cx="44" cy="44" r="42"/>
+    <path d="M44 18v28l19 11"/>
+  </g>
+  <text x="236" y="208" font-family="DejaVu Sans" font-weight="bold" font-size="104" fill="#ffffff">minutelint</text>
+  <text font-family="DejaVu Sans" font-weight="bold" font-size="60" fill="#ffffff">
+    <tspan x="112" y="352">Find the GitHub Actions</tspan>
+    <tspan x="112" y="432">minutes your workflows waste</tspan>
+  </text>
+  <rect x="112" y="492" width="1056" height="80" rx="12" fill="#161b22"/>
+  <text x="144" y="545" font-family="DejaVu Sans Mono" font-size="36" fill="#f0883e">warning <tspan fill="#c9d1d9">job has no timeout-minutes</tspan></text>
+</svg>

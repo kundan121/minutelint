@@ -1,5 +1,5 @@
 name: minutelint
-description: Find the GitHub Actions minutes your workflows waste
+description: Lint GitHub Actions workflows for wasted CI minutes and cost, with PR annotations and SARIF
 author: Kundan Singh Sorout
 branding:
   icon: clock

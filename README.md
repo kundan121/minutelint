@@ -2,13 +2,55 @@
 
 Find the GitHub Actions minutes your workflows waste.
 
+## On a real repo: 88 of 257 minutes
+
+I ran it on [spf13/cobra](https://github.com/spf13/cobra) on 22 December 2026
+(commit `7e34714`). The test workflow starts like this:
+
+```yaml
+on:
+  push:
+  pull_request:
+  workflow_dispatch:
+```
+
+Over the previous 30 days cobra's runs added up to 257 billable minutes.
+`minutelint history` counts 88 of them as avoidable: 80 from push runs that
+repeated a PR run of the same commit (4 pushes on two branches), and 8 from a
+PR run that kept going after a newer push. The change that stops both:
+
+```yaml
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+```
+
+`minutelint fix` writes the `concurrency` block (and adds job timeouts). The
+`branches` line you add yourself. It also means a branch with no open PR no
+longer gets CI.
+
+This is a count over past runs, not a before and after measurement: I haven't
+changed cobra. It's one 30-day window. At list prices 88 minutes is about
+$2.80 of $6.72, and cobra, being public, pays nothing for standard runners.
+The full output and the run IDs are in
+[docs/measurements](docs/measurements/cobra-2026-12-22.md).
+
+## Try it
+
+From the repo you want to check, with Docker and nothing else to install:
+
+```
+docker run --rm -v "$PWD:/work" ghcr.io/kundan121/minutelint
+```
+
 actionlint tells you your workflow is valid, zizmor tells you it's safe,
 minutelint tells you what it costs.
-
-![minutelint checking the bad fixtures in testdata/, then showing the autofix diff](docs/demo/demo.gif)
-
-The GIF is recorded from the fixtures in `testdata/` (`make demo`), not from
-a real repo.
 
 ## Why
 
@@ -64,6 +106,11 @@ Flags: `--format text|json|sarif|github`, `--fail-on error|warning|info|none`
 Exit codes: 0 no findings at or above `--fail-on`, 1 there are some, 2 usage
 error.
 
+![minutelint checking the bad fixtures in testdata/, then showing the autofix diff](docs/demo/demo.gif)
+
+The GIF is recorded from the fixtures in `testdata/` (`make demo`), not from
+a real repo.
+
 ## Rules
 
 | ID | Name | Severity | What |
@@ -103,7 +150,7 @@ jobs:
     timeout-minutes: 5
     steps:
       - uses: actions/checkout@v5
-      - uses: kundan121/minutelint@v0.1.0
+      - uses: kundan121/minutelint@v0.1.1
         with:
           sarif-upload: true
 ```
@@ -131,13 +178,13 @@ If you'd rather run the binary yourself:
 ```yaml
 repos:
   - repo: https://github.com/kundan121/minutelint
-    rev: v0.1.0
+    rev: v0.1.1
     hooks:
       - id: minutelint
 ```
 
 The hook runs on changed files under `.github/workflows/`. pre-commit builds
-it with Go, so you need Go installed for this one.
+it with Go, and downloads Go itself if you don't have it.
 
 ## history: what your runs actually cost
 
