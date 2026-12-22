@@ -17,7 +17,7 @@ sum() {
 amd64=$(sum amd64)
 arm64=$(sum arm64)
 id=Kundan121.minutelint
-schema=1.10.0
+schema=1.28.0
 
 mkdir -p "$out"
 
