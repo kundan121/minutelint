@@ -1,0 +1,61 @@
+# Checks the install methods that need something other than Linux or Docker.
+name: installs
+on:
+  pull_request:
+    paths:
+      - 'packaging/**'
+      - 'mega-linter-plugin-minutelint/**'
+      - '.github/workflows/installs.yml'
+  workflow_dispatch:
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+permissions:
+  contents: read
+jobs:
+  winget:
+    runs-on: windows-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v5
+      - name: Generate the manifests
+        shell: bash
+        run: sh packaging/winget/gen.sh 0.1.1 manifests
+      - name: Validate, install and run
+        shell: pwsh
+        run: |
+          winget --version
+          winget validate --manifest manifests
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          winget settings --enable LocalManifestFiles
+          winget install --manifest manifests --accept-package-agreements --accept-source-agreements --disable-interactivity
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          $env:PATH = [Environment]::GetEnvironmentVariable('PATH','User') + ';' + [Environment]::GetEnvironmentVariable('PATH','Machine')
+          minutelint --version
+  megalinter-plugin:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v5
+      - name: Run MegaLinter with the plugin on two bad workflows
+        run: |
+          ws="$RUNNER_TEMP/ws"
+          mkdir -p "$ws/.github/workflows"
+          cp -R mega-linter-plugin-minutelint "$ws/"
+          cp testdata/bad/ML001.yml testdata/bad/ML002.yml "$ws/.github/workflows/"
+          printf '%s\n' \
+            'PLUGINS:' \
+            '  - file://mega-linter-plugin-minutelint/minutelint.megalinter-descriptor.yml' \
+            'ENABLE_LINTERS:' \
+            '  - ACTION_MINUTELINT' \
+            'SARIF_REPORTER: true' \
+            'VALIDATE_ALL_CODEBASE: true' > "$ws/.mega-linter.yml"
+          status=0
+          docker run --rm -v "$ws:/tmp/lint" oxsecurity/megalinter-ci_light:v9 > ml.log 2>&1 || status=$?
+          cat ml.log
+          echo "megalinter exit code: $status"
+          cat "$ws/megalinter-reports/megalinter-report.sarif" || true
+          # both fixtures have findings, so MegaLinter must run minutelint and fail
+          test "$status" -ne 0
+          grep -q 'ML001' "$ws/megalinter-reports/megalinter-report.sarif"
+          grep -q 'ML002' "$ws/megalinter-reports/megalinter-report.sarif"
