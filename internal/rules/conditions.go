@@ -16,8 +16,50 @@ var (
 	eventIsNot = regexp.MustCompile(`github\.event_name\s*!=\s*'([a-z_]+)'`)
 )
 
+// spaceAfterNot matches the gap in "! x", which means the same as "!x".
+var spaceAfterNot = regexp.MustCompile(`!\s+`)
+
+var triggerContext = regexp.MustCompile(`github\.event_name|pull_request\.head\.repo`)
+
+// negatesTrigger reports whether a !( ... ) group in cond covers the event name
+// or the head repo. That turns a comparison inside into its opposite, so such
+// conditions aren't read. !(cancelled()) and the like don't matter.
+func negatesTrigger(cond string) bool {
+	for {
+		i := strings.Index(cond, "!(")
+		if i < 0 {
+			return false
+		}
+		cond = cond[i+2:]
+		if triggerContext.MatchString(group(cond)) {
+			return true
+		}
+	}
+}
+
+// group returns s up to the ) that closes an already open (, skipping quoted
+// strings, or all of s if there is none.
+func group(s string) string {
+	depth, quoted := 1, false
+	for i, c := range s {
+		switch {
+		case c == '\'':
+			quoted = !quoted
+		case quoted:
+		case c == '(':
+			depth++
+		case c == ')':
+			if depth--; depth == 0 {
+				return s[:i]
+			}
+		}
+	}
+	return s
+}
+
 func everyAlternative(cond string, re *regexp.Regexp, match func(event string) bool) bool {
-	if cond == "" {
+	cond = spaceAfterNot.ReplaceAllString(cond, "!")
+	if cond == "" || negatesTrigger(cond) {
 		return false
 	}
 	for _, alt := range strings.Split(cond, "||") {

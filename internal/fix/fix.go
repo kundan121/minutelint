@@ -105,6 +105,10 @@ func File(f *load.File, fs []rules.Finding, opts Options) (*Result, error) {
 		case "ML001":
 			e, job, desc, why = fixTimeout(src, root, fd, opts.TimeoutMinutes)
 		case "ML002":
+			if job := keepsRuns(f); job != "" {
+				why = fmt.Sprintf("job %q opts out of cancelling, and a workflow-level block would cancel its run too", job)
+				break
+			}
 			e, desc, why = fixConcurrency(src, root, f.Workflow)
 		}
 		if e == nil {
@@ -279,6 +283,27 @@ func fixTimeout(src *lines, root *yaml.Node, fd rules.Finding, minutes int) (e *
 }
 
 const concurrencyGroup = "${{ github.workflow }}-${{ github.ref }}"
+
+// keepsRuns returns a job that asks for its runs not to be cancelled, with
+// cancel-in-progress: false or queue: max, or "".
+func keepsRuns(f *load.File) string {
+	var ids []string
+	for _, j := range f.Workflow.Jobs {
+		c := j.Concurrency
+		if c == nil || j.ID == nil {
+			continue
+		}
+		declined := c.CancelInProgress != nil && c.CancelInProgress.Expression == nil && !c.CancelInProgress.Value
+		if declined || f.QueuesRuns(j.ID.Value) {
+			ids = append(ids, j.ID.Value)
+		}
+	}
+	slices.Sort(ids)
+	if len(ids) == 0 {
+		return ""
+	}
+	return ids[0]
+}
 
 // cancelValue is true when the workflow only runs on PR events. Otherwise
 // it's an expression, so pushes to the default branch aren't cancelled.

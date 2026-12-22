@@ -43,16 +43,27 @@ func pushRunsOnAllBranches(p *actionlint.WebhookEvent) bool {
 var branchGroup = regexp.MustCompile(`(github\.head_ref|pull_request\.head\.ref)\s*\|\|\s*github\.ref_name`)
 
 func sharesBranchGroup(c *actionlint.Concurrency) bool {
-	return cancels(c) && c.Group != nil && branchGroup.MatchString(c.Group.Value)
+	// With the event name in the group, the two runs land in different groups.
+	return cancels(c) && c.Group != nil && branchGroup.MatchString(c.Group.Value) &&
+		!strings.Contains(c.Group.Value, "github.event_name")
 }
 
+// Conditions that are only true for a pull request from a fork.
+var forksOnly = regexp.MustCompile(`pull_request\.head\.repo\.(full_name|owner\.login|id)\s*!=` +
+	`|!=\s*github\.event\.pull_request\.head\.repo\.` +
+	`|(^|[^!\w.])github\.event\.pull_request\.head\.repo\.fork(\s*==\s*true)?\s*($|\)|\||&|\})`)
+
 // runsOnce reports whether an if: keeps a job from running for both the push
-// and the pull request of one commit.
-func runsOnce(cond string) bool {
+// and the pull request of one commit. pr is the pull request trigger's name.
+func runsOnce(cond, pr string) bool {
+	cond = spaceAfterNot.ReplaceAllString(cond, "!")
+	if negatesTrigger(cond) {
+		return false
+	}
 	// The usual guard: push covers branches in this repo, pull_request forks.
-	return strings.Contains(cond, "pull_request.head.repo") ||
+	return forksOnly.MatchString(cond) ||
 		onlyOn(cond, "push") || onlyOn(cond, "pull_request", "pull_request_target") ||
-		neverOn(cond, "push") || neverOn(cond, "pull_request")
+		neverOn(cond, "push") || neverOn(cond, pr)
 }
 
 func (r *duplicateTriggersRule) Check(f *load.File, _ Settings) []Finding {
@@ -63,7 +74,7 @@ func (r *duplicateTriggersRule) Check(f *load.File, _ Settings) []Finding {
 	if push == nil || pr == nil || !pushRunsOnAllBranches(push) {
 		return nil
 	}
-	if sharesBranchGroup(w.Concurrency) || everyJob(w, runsOnce) {
+	if sharesBranchGroup(w.Concurrency) || everyJob(w, func(cond string) bool { return runsOnce(cond, pr.Hook.Value) }) {
 		return nil
 	}
 	return []Finding{r.at(f, push.Hook.Pos,
