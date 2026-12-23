@@ -97,6 +97,13 @@ mise use -g github:kundan121/minutelint
 
 mise holds back very new releases, so just after a release you may get the previous one.
 
+With [aqua](https://aquaproj.github.io) (standard registry v4.610.0 or later), in a folder with an `aqua.yaml` (`aqua init` creates one):
+
+```
+aqua g -i kundan121/minutelint
+aqua i
+```
+
 As a [MegaLinter](https://megalinter.io) plugin, in `.mega-linter.yml`:
 
 ```yaml
