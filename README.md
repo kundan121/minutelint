@@ -46,7 +46,7 @@ The full output and the run IDs are in
 From the repo you want to check, with Docker and nothing else to install:
 
 ```
-docker run --rm -v "$PWD:/work" ghcr.io/kundan121/minutelint
+docker run --rm -v "${PWD}:/work" ghcr.io/kundan121/minutelint
 ```
 
 actionlint tells you your workflow is valid, zizmor tells you it's safe,
@@ -80,7 +80,7 @@ go install github.com/kundan121/minutelint/cmd/minutelint@latest
 With Docker, from the repo you want to check:
 
 ```
-docker run --rm -v "$PWD:/work" ghcr.io/kundan121/minutelint
+docker run --rm -v "${PWD}:/work" ghcr.io/kundan121/minutelint
 ```
 
 With Homebrew, on macOS or Linux:
