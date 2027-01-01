@@ -89,6 +89,12 @@ With Homebrew, on macOS or Linux:
 brew install kundan121/tap/minutelint
 ```
 
+With winget, on Windows:
+
+```
+winget install Kundan121.minutelint
+```
+
 With [mise](https://mise.jdx.dev):
 
 ```
