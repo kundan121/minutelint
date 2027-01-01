@@ -162,6 +162,17 @@ func SplitRepo(s string) (owner, name string, err error) {
 	return owner, name, nil
 }
 
+// DefaultBranch returns the name of the repo's default branch.
+func (c *Client) DefaultBranch(ctx context.Context, owner, repo string) (string, error) {
+	var resp struct {
+		DefaultBranch string `json:"default_branch"`
+	}
+	if err := c.get(ctx, "/repos/"+url.PathEscape(owner)+"/"+url.PathEscape(repo), nil, &resp); err != nil {
+		return "", err
+	}
+	return resp.DefaultBranch, nil
+}
+
 // Runs lists workflow runs created on or after since, newest first, up to
 // max runs. The API itself returns at most 1000 runs for a date filter.
 func (c *Client) Runs(ctx context.Context, owner, repo string, since time.Time, limit int) ([]Run, error) {

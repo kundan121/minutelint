@@ -321,6 +321,87 @@ func TestSavingsDontDoubleCount(t *testing.T) {
 	}
 }
 
+// A PR opened from the default branch (main into release): the push to main
+// has the same SHA and branch, but limiting push to main wouldn't stop it.
+func TestPRFromDefaultBranch(t *testing.T) {
+	var f fx
+	f.run(1, "push", 1, "main", "x", 0, 0, 12)
+	f.run(2, "pull_request", 1, "main", "x", 0, 0, 30) // main into release
+	f.run(3, "pull_request", 1, "main", "x", 1, 1, 30) // main into staging
+	f.run(4, "push", 1, "feat", "y", 40, 40, 47)
+	f.run(5, "pull_request", 1, "feat", "y", 40, 40, 50)
+	r := Analyze(f.runs, f.jobs, Options{Since: since, Until: until, FixTimeoutMinutes: 30, DefaultBranch: "main"})
+	w := map[string]WasteBucket{}
+	for _, b := range r.Waste {
+		w[b.Key] = b
+	}
+	if b := w[WasteDuplicate]; b.Count != 1 || b.Minutes != 7 {
+		t.Errorf("duplicate = %+v, want only the feat push, 7 min", b)
+	}
+	if b := w[WasteSuperseded]; b.Count != 0 {
+		t.Errorf("same SHA into two bases: superseded = %+v, want nothing", b)
+	}
+
+	// A newer push to main does supersede both PRs' runs: 10:10 to 10:30.
+	f.run(6, "pull_request", 1, "main", "z", 10, 10, 20)
+	if b := f.analyze()[WasteSuperseded]; b.Count != 2 || b.Minutes != 40 {
+		t.Errorf("newer push: superseded = %+v, want 2 runs / 40 min", b)
+	}
+}
+
+func TestDefaultBranch(t *testing.T) {
+	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		if r.URL.Path != "/repos/o/r" {
+			http.NotFound(w, r)
+			return
+		}
+		_, _ = w.Write([]byte(`{"default_branch": "trunk"}`))
+	}))
+	defer srv.Close()
+	c := &Client{BaseURL: srv.URL}
+	if got, err := c.DefaultBranch(context.Background(), "o", "r"); err != nil || got != "trunk" {
+		t.Errorf("got %q, %v", got, err)
+	}
+	if _, err := c.DefaultBranch(context.Background(), "o", "nope"); err == nil {
+		t.Error("expected a 404")
+	}
+}
+
+func TestLabelRates(t *testing.T) {
+	rates, err := ParseRates("label:Ubuntu-16-Cores=0.042, label:gpu-box=0.5")
+	if err != nil {
+		t.Fatal(err)
+	}
+	var f fx
+	f.run(1, "schedule", 1, "main", "a", 0, 0, 10, "ubuntu-16-cores")
+	f.run(2, "schedule", 1, "main", "b", 0, 0, 360, "self-hosted", "GPU-Box")
+	f.run(3, "schedule", 1, "main", "c", 0, 0, 10, "some-other-runner")
+	r := Analyze(f.runs, f.jobs, Options{Since: since, Until: until, Rates: rates, FixTimeoutMinutes: 30})
+	if want := 10*0.042 + 360*0.5 + 10*0.006; !near(r.Cost, want) {
+		t.Errorf("cost = %v, want %v", r.Cost, want)
+	}
+	if r.GuessedJobs != 1 {
+		t.Errorf("guessed = %d, want only the runner without a rate", r.GuessedJobs)
+	}
+	kinds := map[string]int{}
+	for _, s := range r.Runners {
+		kinds[s.Kind] = s.Minutes
+	}
+	if kinds["label:ubuntu-16-cores"] != 10 || kinds["label:gpu-box"] != 360 || kinds[KindLinux] != 10 {
+		t.Errorf("runners = %v", kinds)
+	}
+	for _, b := range r.Waste {
+		if b.Key == WasteTimeout && b.Count != 0 {
+			t.Errorf("a priced self-hosted job has no 6-hour cap: %+v", b)
+		}
+	}
+	for _, bad := range []string{"label:=1", "label:x=abc", "label:x"} {
+		if _, err := ParseRates(bad); err == nil {
+			t.Errorf("ParseRates(%q) should fail", bad)
+		}
+	}
+}
+
 // Self-hosted jobs have a 5-day cap, so a 6-hour one isn't a timeout sign.
 func TestTimeoutSkipsSelfHosted(t *testing.T) {
 	var f fx

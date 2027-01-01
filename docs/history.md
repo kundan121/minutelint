@@ -11,7 +11,7 @@ minutelint history --repo owner/name            # last 30 days
 minutelint history --repo owner/name --days 7 --format json
 ```
 
-It only reads (GET requests to the Actions runs and jobs endpoints) and
+It only reads (GET requests to the repo, Actions runs and jobs endpoints) and
 never changes anything.
 
 ## Token
@@ -20,8 +20,8 @@ The token comes from `GITHUB_TOKEN` or `GH_TOKEN`. It needs read access to
 Actions on the repo; for a fine-grained token that's "Actions: read".
 
 Public repos work without a token, but then the API allows only 60 requests
-an hour. history makes one request per page of runs (100 runs) plus one per
-run, so without a token keep `--days` small or set `--max-runs`.
+an hour. history makes one request per page of runs (100 runs), one per run
+and one for the repo's default branch, so without a token keep `--days` small or set `--max-runs`.
 
 ## What the numbers mean
 
@@ -38,6 +38,9 @@ run, so without a token keep `--days` small or set `--max-runs`.
   since GitHub's pricing page doesn't bill them per minute. Larger runners
   have custom labels I can't price, so they're priced as the standard runner
   for their OS, and the output says how many jobs that was.
+- **Your own labels:** `--rates label:my-16-core=0.042` prices every job with
+  that `runs-on` label, ignoring case. If a job has several priced labels, the
+  first one wins.
 
 ## Waste buckets
 
@@ -45,7 +48,7 @@ run, so without a token keep `--days` small or set `--max-runs`.
 |---|---|---|
 | PR runs that kept going after a newer push | A `pull_request` run still going when a run for a newer commit on the same branch of the same head repo started (so two forks that both use `patch-1` don't count against each other). Counts the minutes after the newer run started. | [ML002](rules/ML002.md) |
 | Jobs that ran into the 6-hour cap | Jobs on GitHub-hosted runners that ran 355 minutes or more, which almost certainly means no `timeout-minutes`. Counts the minutes beyond `fix-timeout-minutes` (default 30). That's an upper bound: a job that really needs an hour would need a bigger timeout. Self-hosted jobs are left out, since their cap is 5 days. | [ML001](rules/ML001.md) |
-| Push runs of a commit that also ran as a PR | The same workflow ran the same commit for `push` and `pull_request`, from the same branch of the same repo. Counts the push run. The push to your default branch after a fast-forward or rebase merge doesn't count, since it would still run after the fix. | [ML003](rules/ML003.md) |
+| Push runs of a commit that also ran as a PR | The same workflow ran the same commit for `push` and `pull_request`, from the same branch of the same repo. Counts the push run. Pushes to your default branch never count, since they would still run after the fix, even if you opened a PR from that branch. | [ML003](rules/ML003.md) |
 | Earlier attempts of re-run jobs | Jobs from attempts before the last one. Usually flaky tests. | no rule |
 | Cancelled runs | Minutes spent by runs that ended up cancelled. | no rule |
 
@@ -78,4 +81,4 @@ Please read the numbers as estimates.
 - Buckets are heuristics. A job that legitimately runs for 6 hours lands in
   the timeout bucket.
 - Larger runners are priced as standard runners, so their cost comes out
-  low. `--rates` can't target a single larger-runner label yet.
+  low unless you give their label a price with `--rates label:NAME=USD`.

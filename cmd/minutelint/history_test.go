@@ -19,6 +19,8 @@ func historyServer(t *testing.T) *httptest.Server {
 	}
 	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		switch {
+		case r.URL.Path == "/repos/octo/app":
+			_, _ = w.Write([]byte(`{"default_branch": "main"}`))
 		case r.URL.Path == "/repos/octo/app/actions/runs":
 			if r.URL.Query().Get("page") != "1" {
 				_, _ = w.Write([]byte(`{"workflow_runs": []}`))

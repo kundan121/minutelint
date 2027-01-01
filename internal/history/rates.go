@@ -15,8 +15,9 @@ const (
 	RatesChecked = "2026-12-15"
 )
 
-// Runner kinds. Larger runners use custom labels we can't price, so they
-// are priced as the standard runner of their OS and flagged.
+// Runner kinds. Larger runners use custom labels we can't price, so unless
+// --rates names the label they're priced as the standard runner of their OS
+// and flagged.
 const (
 	KindLinux      = "linux"
 	KindLinuxSlim  = "linux-1-core"
@@ -27,8 +28,24 @@ const (
 	KindSelfHosted = "self-hosted"
 )
 
-// Rates maps a runner kind to USD per minute.
+// labelPrefix marks a rate for one runner label, as in "label:big-linux".
+const labelPrefix = "label:"
+
+// Rates maps a runner kind, or "label:" and a lower-case runner label, to
+// USD per minute.
 type Rates map[string]float64
+
+// labelKind returns the key of the first of a job's labels that has its own
+// rate.
+func (r Rates) labelKind(labels []string) (string, bool) {
+	for _, l := range labels {
+		k := labelPrefix + strings.ToLower(l)
+		if _, ok := r[k]; ok {
+			return k, true
+		}
+	}
+	return "", false
+}
 
 // DefaultRates are GitHub's published per-minute prices for standard
 // GitHub-hosted runners (see RatesSource, checked on RatesChecked).
@@ -45,8 +62,8 @@ func DefaultRates() Rates {
 	}
 }
 
-// ParseRates applies overrides like "linux=0.008,macos=0.08" on top of the
-// defaults.
+// ParseRates applies overrides like "linux=0.008,label:big-linux=0.042" on top
+// of the defaults.
 func ParseRates(s string) (Rates, error) {
 	r := DefaultRates()
 	if strings.TrimSpace(s) == "" {
@@ -57,8 +74,13 @@ func ParseRates(s string) (Rates, error) {
 		if !ok {
 			return nil, fmt.Errorf("rate %q: want kind=usd-per-minute", part)
 		}
-		if _, known := r[k]; !known {
-			return nil, fmt.Errorf("rate %q: unknown runner kind (want one of %s)", k, strings.Join(r.Kinds(), ", "))
+		if label, isLabel := strings.CutPrefix(k, labelPrefix); isLabel {
+			if label == "" {
+				return nil, fmt.Errorf("rate %q: no label after %q", part, labelPrefix)
+			}
+			k = strings.ToLower(k)
+		} else if _, known := DefaultRates()[k]; !known {
+			return nil, fmt.Errorf("rate %q: unknown runner kind (want one of %s, or %sNAME)", k, strings.Join(DefaultRates().Kinds(), ", "), labelPrefix)
 		}
 		f, err := strconv.ParseFloat(v, 64)
 		if err != nil || f < 0 {
