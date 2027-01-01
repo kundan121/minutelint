@@ -52,6 +52,7 @@ jobs:
         shell: pwsh
         run: |
           winget --version
+          winget source update --name winget
           winget install Kundan121.minutelint --source winget --accept-package-agreements --accept-source-agreements --disable-interactivity
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
           $env:PATH = [Environment]::GetEnvironmentVariable('PATH','User') + ';' + [Environment]::GetEnvironmentVariable('PATH','Machine')
