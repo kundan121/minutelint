@@ -15,7 +15,8 @@ type Options struct {
 	Repo              string
 	Since, Until      time.Time
 	Rates             Rates
-	FixTimeoutMinutes int // what minutelint fix would set; used for ML001 savings
+	FixTimeoutMinutes int    // what minutelint fix would set; used for ML001 savings
+	DefaultBranch     string // pushes to it are never counted as duplicates
 }
 
 // Report is the result of Analyze. Minutes are billable minutes (each job
@@ -96,9 +97,10 @@ const (
 
 type pricedJob struct {
 	Job
-	kind    string
-	minutes int
-	cost    float64
+	kind       string
+	selfHosted bool // kind is a label rate for some, so it can't tell
+	minutes    int
+	cost       float64
 }
 
 func ceilMinutes(d time.Duration) int {
@@ -150,10 +152,14 @@ func Analyze(runs []Run, jobs map[int64][]Job, opts Options) *Report {
 		w.Runs++
 		for _, j := range jobs[r.ID] {
 			kind, guessed := Classify(j.Labels)
+			selfHosted := kind == KindSelfHosted
+			if k, ok := rates.labelKind(j.Labels); ok {
+				kind, guessed = k, false
+			}
 			if guessed && jobMinutes(j) > 0 {
 				rep.GuessedJobs++
 			}
-			p := pricedJob{Job: j, kind: kind, minutes: jobMinutes(j)}
+			p := pricedJob{Job: j, kind: kind, selfHosted: selfHosted, minutes: jobMinutes(j)}
 			p.cost = float64(p.minutes) * rates[kind]
 			priced[r.ID] = append(priced[r.ID], p)
 			rep.Jobs++
@@ -335,9 +341,10 @@ func Analyze(runs []Run, jobs map[int64][]Job, opts Options) *Report {
 	// Duplicates: a push run of a commit that also ran as a pull_request
 	// for the same workflow, from the same branch of the same repo. ML003
 	// suggests limiting push to the default branch, so that push run is the
-	// waste. A push to main after a fast-forward or rebase merge has the
-	// PR's SHA but a different branch; it would still run after the fix,
-	// so it doesn't count.
+	// waste. A push to the default branch would still run after the fix, so it
+	// doesn't count, even when a PR was opened from that branch. A push after
+	// a fast-forward or rebase merge has the PR's SHA but a different branch,
+	// so it doesn't count either.
 	type shaKey struct {
 		wf  int64
 		sha string
@@ -351,7 +358,7 @@ func Analyze(runs []Run, jobs map[int64][]Job, opts Options) *Report {
 	}
 	for _, rs := range bySHA {
 		for _, r := range rs {
-			if r.Event != "push" || runMin[r.ID] == 0 {
+			if r.Event != "push" || runMin[r.ID] == 0 || r.HeadBranch == opts.DefaultBranch {
 				continue
 			}
 			dup := false
@@ -380,10 +387,10 @@ func Analyze(runs []Run, jobs map[int64][]Job, opts Options) *Report {
 	// stopped them at FixTimeoutMinutes. Minutes the superseded or duplicate
 	// bucket already counts are left out, so one job is never saved twice.
 	// Self-hosted jobs are left out: their cap is 5 days, so 6 hours isn't
-	// a sign of a missing timeout, and they cost nothing here anyway.
+	// a sign of a missing timeout.
 	for _, r := range done {
 		for i, p := range priced[r.ID] {
-			if p.minutes < capMinutes || p.kind == KindSelfHosted {
+			if p.minutes < capMinutes || p.selfHosted {
 				continue
 			}
 			saved := p.minutes - claimed[jobRef{r.ID, i}] - opts.FixTimeoutMinutes

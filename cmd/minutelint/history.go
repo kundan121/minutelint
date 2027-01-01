@@ -41,7 +41,7 @@ func runHistory(args []string, stdout, stderr io.Writer) int {
 	days := fs.Int("days", 30, "how many days back to look")
 	format := fs.String("format", "text", "output format: text or json")
 	maxRuns := fs.Int("max-runs", 1000, "stop after this many runs (the API returns at most 1000)")
-	ratesFlag := fs.String("rates", "", "override USD per minute, e.g. linux=0.008,macos=0.08")
+	ratesFlag := fs.String("rates", "", "override USD per minute by runner kind or label, e.g. linux=0.008,label:my-16-core=0.042")
 	apiURL := fs.String("api-url", history.DefaultAPI, "GitHub API base URL (for GitHub Enterprise Server)")
 	quiet := fs.Bool("quiet", false, "don't print progress on stderr")
 
@@ -104,9 +104,15 @@ func runHistory(args []string, stdout, stderr io.Writer) int {
 	if len(runs) >= *maxRuns {
 		fmt.Fprintf(stderr, "minutelint: stopped at %d runs (--max-runs); totals cover only those, and the monthly saving is scaled from the full %d days, so it comes out low\n", len(runs), *days)
 	}
+	branch, err := client.DefaultBranch(context.Background(), owner, name)
+	if err != nil {
+		fmt.Fprintf(stderr, "minutelint: %v\n", err)
+		return exitUsage
+	}
 	rep := history.Analyze(runs, jobs, history.Options{
 		Repo: owner + "/" + name, Since: since, Until: until,
 		Rates: rates, FixTimeoutMinutes: cfg.RuleSettings().FixTimeoutMinutes,
+		DefaultBranch: branch,
 	})
 	if *format == "json" {
 		err = history.JSON(stdout, rep)
