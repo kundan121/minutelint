@@ -38,6 +38,24 @@ jobs:
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
           $env:PATH = [Environment]::GetEnvironmentVariable('PATH','User') + ';' + [Environment]::GetEnvironmentVariable('PATH','Machine')
           minutelint --version
+  # installs what users get from the public winget source, not the manifests above
+  winget-public:
+    runs-on: windows-latest
+    timeout-minutes: 15
+    steps:
+      - name: Update winget
+        shell: pwsh
+        run: |
+          Install-Module Microsoft.WinGet.Client -Force -Scope CurrentUser -Repository PSGallery
+          Repair-WinGetPackageManager -Latest -Force
+      - name: Install and run
+        shell: pwsh
+        run: |
+          winget --version
+          winget install Kundan121.minutelint --source winget --accept-package-agreements --accept-source-agreements --disable-interactivity
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          $env:PATH = [Environment]::GetEnvironmentVariable('PATH','User') + ';' + [Environment]::GetEnvironmentVariable('PATH','Machine')
+          minutelint --version
   megalinter-plugin:
     runs-on: ubuntu-latest
     timeout-minutes: 15
